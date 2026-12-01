@@ -1,6 +1,6 @@
 # When a masked answer is not enough
 
-Parley shares only a masked verdict per option: acceptable or not, a soft score, and a reason that never names the crossed constraint. That is enough for some decisions and not for others. These limits were sharpened by Joyjit Roy and Samaresh Kumar Singh, authors of "Device-Native Autonomous Agents for Privacy-Preserving Negotiations" (SoutheastCon 2026, doi 10.1109/SoutheastCon63549.2026.11476181), who named the first three cases and agreed to be cited. Each claim below points at the file that backs it.
+Parley shares only a masked verdict per option: acceptable or not, a soft score, and a reason that never names the crossed constraint. That is enough for some decisions and not for others. The first three cases were named to us by Joyjit Roy, who agreed to be cited. His paper with Samaresh Kumar Singh, "Device-Native Autonomous Agents for Privacy-Preserving Negotiations" (SoutheastCon 2026, doi 10.1109/SoutheastCon63549.2026.11476181), takes the on-device approach. Each claim below points at the file that backs it.
 
 ## 1. A third party must confirm that nobody crossed a line
 
@@ -16,4 +16,4 @@ Max-min protects the least-happy party only for the scores that were reported. I
 
 ## Where it fits
 
-A one-off, low-stakes decision between parties who trust each other, where a deadlock should stay honest and no outsider needs to audit the result. Roy and Singh made the same point.
+A one-off, low-stakes decision between parties who trust each other, where a deadlock should stay honest and no outsider needs to audit the result. Joyjit Roy made the same point.
