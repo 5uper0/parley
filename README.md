@@ -21,6 +21,7 @@ Red lines are code, not prompts · multilateral (N&gt;2) · non-crypto · self-h
 [![python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 ![core](https://img.shields.io/badge/core-zero--dependency-informational.svg)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![5uper0/parley MCP server](https://glama.ai/mcp/servers/5uper0/parley/badges/score.svg)](https://glama.ai/mcp/servers/5uper0/parley)
 
 **[Try the demo](https://parleyprotocol.com/demo/)** · **[See it in 30 seconds](#see-it-in-30-seconds)** · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
