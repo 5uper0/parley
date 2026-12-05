@@ -418,3 +418,17 @@ def test_the_cases_readme_names_only_files_that_exist():
     for filename in sorted(named):
         assert os.path.isfile(os.path.join(cases_dir, filename)), \
             f"examples/cases/README.md points at {filename}, which does not exist"
+
+
+def test_a_run_without_receipt_says_no_file_was_written():
+    lines = []
+    rd.report_receipt(lines.append, "")
+    assert len(lines) == 1
+    assert "No receipt file was written" in lines[0]
+    assert "--receipt" in lines[0]
+
+
+def test_a_run_with_receipt_names_the_file_and_the_verifier():
+    lines = []
+    rd.report_receipt(lines.append, "r.json")
+    assert any("r.json" in line and "verify-receipt.py" in line for line in lines)
