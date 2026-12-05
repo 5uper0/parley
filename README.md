@@ -10,7 +10,7 @@ Parley is an open-source Python library. Each person's hard limits run as code: 
 pip install parley-consensus
 ```
 
-Early, version 0.2.1, no outside users yet. [When a masked answer is not enough](docs/WHEN-NOT-TO-USE.md). Scores and accept or reject answers still show some of each person's range. It picks from a given list of options and is not built for owners who try to cheat.
+Early, version 0.2.1, no outside users yet. Scores and accept or reject answers still show some of each person's range. It picks from a given list of options and is not built for owners who try to cheat. [When a masked answer is not enough](docs/WHEN-NOT-TO-USE.md).
 
 Privacy holds when each owner's agent runs as its own process. One process that holds every sheet sees them all.
 
