@@ -317,6 +317,16 @@ def report(say, data: dict) -> None:
     say()
 
 
+def report_receipt(say, path: str) -> None:
+    if not path:
+        say("No receipt file was written. Re-run with --receipt receipt.json to keep one, "
+            "then check it with scripts/verify-receipt.py receipt.json.")
+        return
+    say(f"Receipt written to {path}")
+    say("Each participant can re-check it later against their own sheet.")
+    say(f"Anyone can check the record itself: scripts/verify-receipt.py {path}")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Run a real decision with real people.")
     parser.add_argument("--options", required=True,
@@ -383,9 +393,7 @@ def main(argv=None) -> int:
     if args.receipt:
         with open(args.receipt, "w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=2, sort_keys=True, ensure_ascii=False)
-        say(f"Receipt written to {args.receipt}")
-        say("Each participant can re-check it later against their own sheet.")
-        say(f"Anyone can check the record itself: scripts/verify-receipt.py {args.receipt}")
+    report_receipt(say, args.receipt)
     return 0
 
 
