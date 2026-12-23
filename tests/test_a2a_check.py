@@ -8,8 +8,9 @@ pytest.importorskip("nacl")
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from a2a_check import judge, outcome  # noqa: E402
+from parley.net.commitment import CommitmentTranscript, close_head, envelope  # noqa: E402
 
-from test_commitment_honest import SESSION, room, terms  # noqa: E402
+from test_commitment_honest import SESSION, Party, room, terms  # noqa: E402
 
 
 def run(deals=1, accept=True, close=True, amount=10):
@@ -74,3 +75,44 @@ def test_second_delivery_of_the_same_packet_adds_no_second_result():
 def test_a_new_session_rejects_the_packet():
     t, roster = run()
     assert see(t.to_dict(), roster, session="f" * 64)[0] == "failure"
+
+
+def test_deeply_nested_record_is_failure_not_a_crash():
+    t, roster = run()
+    record = t.to_dict()
+    nested = []
+    for _ in range(5000):
+        nested = [nested]
+    record["messages"] = nested
+    assert see(record, roster)[0] == "failure"
+
+
+def test_heads_of_the_wrong_type_is_failure():
+    t, roster = run()
+    assert see({**t.to_dict(), "heads": 3}, roster)[0] == "failure"
+
+
+def test_the_pair_is_the_accept_and_the_latest_offer():
+    t, roster, ana, bob = room()
+    ana.send(t, "offer", terms(20))
+    ana.send(t, "offer", terms(10))
+    bob.send(t, "accept", terms(10))
+    ana.close(t)
+    bob.close(t)
+    status, pair = see(t.to_dict(), roster)
+    assert status == "success" and pair[0] == t.messages[1]["sig"]
+
+
+def test_same_pair_but_a_later_open_offer_is_another_history():
+    """Each agent signs two finals, which an honest `Signer` refuses, so sign them by hand."""
+    ana, bob = Party("Ana", "Bob"), Party("Bob", "Ana")
+    t, roster, a, b = room(ana, bob)
+    a.send(t, "offer", terms(10))
+    b.send(t, "accept", terms(10))
+    longer = CommitmentTranscript.from_dict(t.to_dict())
+    longer.messages.append(envelope(ana.agent, longer, SESSION, "offer", terms(5)))
+    for record in (t, longer):
+        record.heads = {p.sheet.owner: close_head(p.agent, record, SESSION) for p in (ana, bob)}
+    one, other = see(t.to_dict(), roster), see(longer.to_dict(), roster)
+    assert one[0] == other[0] == "success"
+    assert outcome(one, other) == "failure"
