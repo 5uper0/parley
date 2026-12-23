@@ -7,6 +7,10 @@ omitted.
 
 ## [Unreleased]
 
+### Security
+- `RemoteAgent` refuses HTTP redirects (any 3xx raises `HTTPError`), so a bot can no longer move
+  the bearer token to another host. A bot behind a redirect must be given its final URL.
+
 ## [0.2.1] - 2026-10-25
 
 ### Added

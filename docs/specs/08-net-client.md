@@ -63,6 +63,8 @@ consensus core. It also carries the bot's signature and pubkey off the wire back
 - **Bot unreachable / discovery fails:** `__init__` calls `_get("/card")` eagerly, so a dead
   or not-yet-up bot raises `urllib.error.URLError`/`HTTPError` at construction. `run_env.py`
   guards this with `_wait_up()` before `discover`.
+- **Redirects:** never followed. Any 3xx surfaces as `urllib.error.HTTPError`, so the bearer
+  token cannot leave the bot's host.
 - **HTTP error status (401/413/429/400/404):** surfaces as `urllib.error.HTTPError` from
   `urlopen` — not swallowed. A missing/invalid token yields 401 on `/consider`; enforcement
   lives in the bot, the client just carries the header.
