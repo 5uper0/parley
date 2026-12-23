@@ -1,6 +1,7 @@
 """AC1: two agents of different owners commit through an untrusted relay, and each side verifies the
 record offline. The roster and the session are not optional for a commitment record."""
 import json
+import threading
 import time
 
 import pytest
@@ -8,7 +9,7 @@ import pytest
 pytest.importorskip("nacl")
 
 from parley.net.commitment import (  # noqa: E402
-    CommitmentRefused, CommitmentTranscript, Signer, derive_session, issue_grant)
+    CommitmentRefused, CommitmentTranscript, Signer, derive_session, envelope, issue_grant)
 from parley.net.identity import Identity, verify_transcript  # noqa: E402
 from parley.preferences import HardConstraint, PreferenceSheet  # noqa: E402
 
@@ -111,6 +112,74 @@ def test_signer_refuses_a_record_that_carries_another_grant_of_its_owner():
     ana.send(t, "offer", terms(80))
     with pytest.raises(CommitmentRefused):
         signer.send(t, "accept", terms(80))
+
+
+def _race(*calls):
+    """Run each call in its own thread; return how many signed instead of refusing."""
+    signed = []
+
+    def attempt(call):
+        try:
+            call()
+        except CommitmentRefused:
+            return
+        signed.append(call)
+
+    threads = [threading.Thread(target=attempt, args=(c,)) for c in calls]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join(10)
+    assert not any(th.is_alive() for th in threads)
+    return len(signed)
+
+
+def test_two_forks_sent_at_once_cannot_both_spend_the_limit():
+    both_inside = threading.Barrier(2)
+
+    def overlap(_):
+        try:
+            both_inside.wait(0.5)
+        except threading.BrokenBarrierError:
+            pass  # the other call is kept out, as it should be
+        return True
+
+    t, _, ana, bob = room(bob=Party("Bob", "Ana", hard=[HardConstraint("overlap", overlap)]))
+    fork = relay(t)
+    ana.send(t, "offer", terms(99))
+    fork.messages.append(envelope(ana._agent, fork, SESSION, "offer", terms(98)))
+    assert _race(lambda: bob.send(t, "accept", terms(99)),
+                 lambda: bob.send(fork, "accept", terms(98))) == 1
+
+
+def test_close_cannot_overtake_a_send_in_progress():
+    sending, close_done = threading.Event(), threading.Event()
+
+    def slow(_):
+        sending.set()
+        close_done.wait(0.5)
+        return True
+
+    t, _, ana, bob = room(bob=Party("Bob", "Ana", hard=[HardConstraint("slow", slow)]))
+    ana.send(t, "offer", terms(10))
+    fork = relay(t)
+
+    def close_fork():
+        assert sending.wait(5)
+        bob.close(fork)
+        close_done.set()
+
+    assert _race(lambda: bob.send(t, "accept", terms(10)), close_fork) == 1
+
+
+def test_a_red_line_that_raises_is_a_refusal_that_names_nothing():
+    broken = HardConstraint("cap", lambda o: o["secret_price_cap"] > 0)
+    t, _, ana, bob = room(bob=Party("Bob", "Ana", hard=[broken]))
+    ana.send(t, "offer", terms(10))
+    with pytest.raises(CommitmentRefused, match="^red-line$") as err:
+        bob.send(t, "accept", terms(10))
+    assert err.value.__cause__ is None and err.value.__context__ is None
+    assert len(t.messages) == 1
 
 
 def test_a_closed_signer_signs_nothing_more():

@@ -17,6 +17,7 @@ and hiding the content from the relay.
 import copy
 import hashlib
 import re
+import threading
 import time
 from typing import Any, Dict, Optional
 
@@ -101,8 +102,10 @@ def close_head(agent: Identity, t: CommitmentTranscript, session: str) -> str:
 
 def verify_commitments(t: CommitmentTranscript, roster: Dict[str, str], session: str) -> bool:
     """True when the record is authentic, complete and inside both grants. That is not the same as
-    a deal: only an `accept` message is one. Expiry is not judged here, because a record is audited
-    long after it closes; an honest `Signer` refuses to close over an expired grant."""
+    a deal: only an `accept` message is one. Expiry is NOT judged here: True does not prove a grant was
+    valid when its messages were signed. The record holds no trusted time, and only an honest
+    `Signer` refuses an expired grant, so a stolen agent key and a colluding counterpart can make a
+    record that verifies after the grant expired. For live use compare `expires` with your clock."""
     try:
         _replay(t, roster, session)
         _require(isinstance(t.heads, dict) and set(t.heads) == set(t.grants))
@@ -130,24 +133,31 @@ class Signer:
         self._roster, self._session = dict(roster), session
         self._signed = (0, None)  # length and head of the history at our last signature
         self._closed = False
+        self._lock = threading.Lock()  # from the history check to `_signed`, or two forks both pass
 
     def send(self, t: CommitmentTranscript, action: str, terms: dict) -> None:
         """Append a signed offer or accept, or raise `CommitmentRefused` and sign nothing."""
-        state = self._check(t)
-        try:
-            state.apply(t.grants, self.owner, action, terms)
-        except InvalidCommitment:
-            raise CommitmentRefused("outside the grant or not a valid next step") from None
-        if not self._sheet.evaluate(dict(terms)).feasible:
-            raise CommitmentRefused("red-line")
-        t.messages.append(envelope(self._agent, t, self._session, action, terms))
-        self._signed = (len(t.messages), _head(t, self._session))
+        with self._lock:
+            state = self._check(t)
+            try:
+                state.apply(t.grants, self.owner, action, terms)
+            except InvalidCommitment:
+                raise CommitmentRefused("outside the grant or not a valid next step") from None
+            try:
+                feasible = self._sheet.evaluate(dict(terms)).feasible
+            except Exception:  # raising in here would carry the owner's error along as __context__
+                feasible = False
+            if not feasible:
+                raise CommitmentRefused("red-line")
+            t.messages.append(envelope(self._agent, t, self._session, action, terms))
+            self._signed = (len(t.messages), _head(t, self._session))
 
     def close(self, t: CommitmentTranscript) -> None:
         """Sign the final head. After this the signer signs no further message."""
-        self._check(t)
-        t.heads[self.owner] = close_head(self._agent, t, self._session)
-        self._closed = True
+        with self._lock:
+            self._check(t)
+            t.heads[self.owner] = close_head(self._agent, t, self._session)
+            self._closed = True
 
     def _check(self, t: CommitmentTranscript) -> "_State":
         if self._closed:

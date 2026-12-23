@@ -9,7 +9,7 @@ import pytest
 pytest.importorskip("nacl")
 
 from parley.net.commitment import (  # noqa: E402
-    CommitmentTranscript, close_head, derive_session, envelope, issue_grant)
+    CommitmentTranscript, _head, close_head, derive_session, envelope, issue_grant)
 from parley.net.identity import verify_transcript  # noqa: E402
 from parley.transcript import canonical_json  # noqa: E402
 
@@ -87,6 +87,15 @@ def test_truncated_tail_and_two_histories_fail(ana, bob, check):
     assert not check(full)
     del full.heads["Ana"]
     assert not check(full)
+
+
+def test_the_head_signature_covers_the_length(ana, bob, check):
+    t = deal(ana, bob)
+    for length, valid in ((3, True), (2, False)):
+        t.heads["Ana"] = ana.agent.sign(canonical_json({
+            "type": "commitment-head/0.1", "session": SESSION, "length": length,
+            "head": _head(t, SESSION)}).encode())
+        assert check(t) is valid
 
 
 def test_spending_the_limit_twice_fails(ana, bob, check):
