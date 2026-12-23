@@ -132,7 +132,8 @@ class Signer:
     is on disk before a signature is released; a crash in between leaves a record that this signer
     refuses, and the way on is a new session and grant. The directory must survive restarts, so mount
     a volume in a container. It must be on one host's local disk: signers that do not share it do not
-    see each other.
+    see each other. Deleted state is noticed only while the relay still shows our earlier
+    signature; if both are gone, the limit starts over.
 
     ponytail: `os.fsync` only, so a power cut can still lose the last write on macOS; use
     F_FULLFSYNC if a signer runs on hardware where that matters."""
@@ -143,6 +144,10 @@ class Signer:
             raise ValueError("the agent, the grant and the sheet must belong to one owner")
         if agent.card().pubkey_hex != grant["agent_key"]:
             raise ValueError("the grant names another agent key")
+        try:  # a grant the verifier rejects, e.g. 100.0 for 100, would get its own state file
+            _check_grant(grant, agent.owner, grant["audience"], roster[agent.owner], session)
+        except (InvalidCommitment, KeyError):
+            raise ValueError("the grant is not valid for this owner, roster and session") from None
         self.owner = agent.owner
         self._agent, self._grant, self._sheet = agent, copy.deepcopy(grant), sheet
         self._roster, self._session = dict(roster), session

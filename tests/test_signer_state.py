@@ -1,4 +1,4 @@
-"""P2-1 (review of 393ecad): what a signer has signed outlives the object and the process, so a restart
+"""What a signer has signed outlives the object and the process, so a restart
 or a second signer on the same grant cannot spend the limit again or sign a second history."""
 import json
 import os
@@ -200,3 +200,11 @@ def test_a_malformed_record_cannot_burn_the_signer(start):
         start().close(start.record)
     start.record.heads = {}
     start().close(start.record)
+
+
+def test_a_grant_the_verifier_would_reject_gets_no_signer(bob, tmp_path):
+    """100.0 for 100 would name another state file, so the limit could be spent twice."""
+    roster = {"Bob": bob.root.card().pubkey_hex}
+    with pytest.raises(ValueError):
+        Signer(bob.agent, {**bob.grant, "max_amount": 100.0}, bob.sheet,
+               roster=roster, session=SESSION, state_dir=tmp_path)
