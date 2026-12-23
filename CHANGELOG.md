@@ -11,7 +11,8 @@ omitted.
 - `parley.net.commitment` (needs the `crypto` extra): offer and accept messages between the agents of
   two owners, each signed under a grant from the owner's key and chained by `prev_hash`.
   `verify_transcript` checks these records too and raises `ValueError` when `roster` or
-  `expected_session` is missing. Verdict transcripts verify exactly as before.
+  `expected_session` is missing. `Signer` saves what it has signed under `~/.parley/signer`, so a
+  restart does not reset the limit; it needs POSIX file locks. Verdict transcripts verify exactly as before.
 
 ### Security
 - `RemoteAgent` refuses HTTP redirects (any 3xx raises `HTTPError`), so a bot can no longer move

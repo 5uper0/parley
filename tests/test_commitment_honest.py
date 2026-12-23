@@ -1,6 +1,7 @@
 """AC1: two agents of different owners commit through an untrusted relay, and each side verifies the
 record offline. The roster and the session are not optional for a commitment record."""
 import json
+import tempfile
 import threading
 import time
 
@@ -13,6 +14,7 @@ from parley.net.commitment import (  # noqa: E402
 from parley.net.identity import Identity, verify_transcript  # noqa: E402
 from parley.preferences import HardConstraint, PreferenceSheet  # noqa: E402
 
+STATE = tempfile.TemporaryDirectory()  # state files are named after the grant, so tests never share one
 SESSION = derive_session({"Ana": "a1" * 16, "Bob": "b2" * 16})
 
 
@@ -34,7 +36,8 @@ class Party:
 def room(ana=None, bob=None):
     ana, bob = ana or Party("Ana", "Bob"), bob or Party("Bob", "Ana")
     roster = {"Ana": ana.root.card().pubkey_hex, "Bob": bob.root.card().pubkey_hex}
-    signers = [Signer(p.agent, p.grant, p.sheet, roster=roster, session=SESSION) for p in (ana, bob)]
+    signers = [Signer(p.agent, p.grant, p.sheet, roster=roster, session=SESSION, state_dir=STATE.name)
+               for p in (ana, bob)]
     return CommitmentTranscript({"Ana": ana.grant, "Bob": bob.grant}), roster, *signers
 
 
@@ -135,11 +138,11 @@ def _race(*calls):
 
 
 def test_two_forks_sent_at_once_cannot_both_spend_the_limit():
-    both_inside = threading.Barrier(2)
+    both_inside, met = threading.Barrier(2), []
 
     def overlap(_):
         try:
-            both_inside.wait(0.5)
+            met.append(both_inside.wait(0.5))
         except threading.BrokenBarrierError:
             pass  # the other call is kept out, as it should be
         return True
@@ -150,6 +153,7 @@ def test_two_forks_sent_at_once_cannot_both_spend_the_limit():
     fork.messages.append(envelope(ana._agent, fork, SESSION, "offer", terms(98)))
     assert _race(lambda: bob.send(t, "accept", terms(99)),
                  lambda: bob.send(fork, "accept", terms(98))) == 1
+    assert met == []
 
 
 def test_close_cannot_overtake_a_send_in_progress():
@@ -211,6 +215,7 @@ def test_terms_edited_mid_send_are_not_what_gets_signed():
 
     roster = {p.root.owner: p.root.card().pubkey_hex for p in (ana, bob)}
     t = Meddler({"Ana": ana.grant, "Bob": bob.grant})
-    signer = Signer(ana.agent, ana.grant, ana.sheet, roster=roster, session=SESSION)
+    signer = Signer(ana.agent, ana.grant, ana.sheet, roster=roster, session=SESSION,
+                    state_dir=STATE.name)
     signer.send(t, "offer", what)
     assert t.messages[0]["terms"]["amount"] == 10

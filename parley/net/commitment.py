@@ -14,12 +14,20 @@ whole record, the grant and the owner's red lines before it signs.
 Needs the `crypto` extra. Two owners per record. Out of scope: revoking a grant before it expires
 and hiding the content from the relay.
 """
+import contextlib
 import copy
 import hashlib
+import json
+import os
 import re
-import threading
 import time
+from pathlib import Path
 from typing import Any, Dict, Optional
+
+try:
+    import fcntl
+except ImportError:  # Windows: records still verify there, but `Signer` refuses to sign
+    fcntl = None
 
 from ..preferences import PreferenceSheet
 from ..transcript import canonical_json
@@ -119,11 +127,18 @@ def verify_commitments(t: CommitmentTranscript, roster: Dict[str, str], session:
 class Signer:
     """Holds one agent key and one grant. Run it outside the process that reads counterpart text.
 
-    ponytail: the last signed position lives in memory, so a restart forgets it and a relay could
-    then present an older fork; persist `_signed` before running a signer that can restart."""
+    What it has signed is saved under `state_dir` (default `~/.parley/signer`) in a file named after
+    the grant, so a restart or a second signer on the same grant continues the same history. The file
+    is on disk before a signature is released; a crash in between leaves a record that this signer
+    refuses, and the way on is a new session and grant. The directory must survive restarts, so mount
+    a volume in a container. It must be on one host's local disk: signers that do not share it do not
+    see each other.
+
+    ponytail: `os.fsync` only, so a power cut can still lose the last write on macOS; use
+    F_FULLFSYNC if a signer runs on hardware where that matters."""
 
     def __init__(self, agent: Identity, grant: dict, sheet: PreferenceSheet, *,
-                 roster: Dict[str, str], session: str):
+                 roster: Dict[str, str], session: str, state_dir=None):
         if not agent.owner == grant["issuer"] == sheet.owner:
             raise ValueError("the agent, the grant and the sheet must belong to one owner")
         if agent.card().pubkey_hex != grant["agent_key"]:
@@ -131,14 +146,13 @@ class Signer:
         self.owner = agent.owner
         self._agent, self._grant, self._sheet = agent, copy.deepcopy(grant), sheet
         self._roster, self._session = dict(roster), session
-        self._signed = (0, None)  # length and head of the history at our last signature
-        self._closed = False
-        self._lock = threading.Lock()  # from the history check to `_signed`, or two forks both pass
+        self._grant_id = _digest(_unsigned(grant))
+        self._dir = Path(state_dir or Path.home() / ".parley" / "signer").absolute()
 
     def send(self, t: CommitmentTranscript, action: str, terms: dict) -> None:
         """Append a signed offer or accept, or raise `CommitmentRefused` and sign nothing."""
         terms = copy.deepcopy(terms)  # what is checked is what gets signed
-        with self._lock:
+        with self._exclusive():
             state = self._check(t)
             try:
                 state.apply(t.grants, self.owner, action, terms)
@@ -150,27 +164,86 @@ class Signer:
                 feasible = False
             if not feasible:
                 raise CommitmentRefused("red-line")
-            t.messages.append(envelope(self._agent, t, self._session, action, terms))
-            self._signed = (len(t.messages), _head(t, self._session))
+            message = envelope(self._agent, t, self._session, action, terms)
+            self._save(len(t.messages) + 1, _digest(message), closed=False)
+            t.messages.append(message)
 
     def close(self, t: CommitmentTranscript) -> None:
         """Sign the final head. After this the signer signs no further message."""
-        with self._lock:
+        with self._exclusive():
             self._check(t)
-            t.heads[self.owner] = close_head(self._agent, t, self._session)
-            self._closed = True
+            sig = close_head(self._agent, t, self._session)
+            count = len(t.messages)
+            self._save(count, _head(t, self._session) if count else None, closed=True)
+            t.heads[self.owner] = sig
 
     def _check(self, t: CommitmentTranscript) -> "_State":
-        if self._closed:
+        saved = self._load()
+        if saved["closed"]:
             raise CommitmentRefused("already closed")
         try:
             state = _replay(t, self._roster, self._session, now=time.time())
             _require(t.grants[self.owner] == self._grant)
-            count, head = self._signed
+            _require(isinstance(t.heads, dict))
+            count, head = saved["length"], saved["head"]
+            _require(all(m["sender"] != self.owner for m in t.messages[count:]))  # signed, yet not in the state
             _require(count == 0 or (len(t.messages) >= count and _digest(t.messages[count - 1]) == head))
         except InvalidCommitment:
             raise CommitmentRefused("the record does not verify") from None
         return state
+
+    @contextlib.contextmanager
+    def _exclusive(self):
+        """One send or close at a time per grant, across threads, signers and processes. Each call
+        opens the lock file anew, because `flock` excludes per open file, not per process."""
+        if fcntl is None:
+            raise CommitmentRefused("signing needs POSIX file locks")
+        fd = None
+        try:
+            try:
+                self._dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+                fd = os.open(self._dir / f"{self._grant_id}.lock", os.O_RDWR | os.O_CREAT, 0o600)
+                fcntl.flock(fd, fcntl.LOCK_EX)
+            except OSError:
+                raise CommitmentRefused("the signer state cannot be locked") from None
+            yield
+        finally:
+            if fd is not None:
+                os.close(fd)  # releases the lock; the file stays, or two holders could lock two files
+
+    def _load(self) -> dict:
+        fresh = {"type": "signer-state/0.1", "grant": self._grant_id, "length": 0, "head": None,
+                 "closed": False}
+        try:
+            saved = json.loads((self._dir / f"{self._grant_id}.json").read_bytes())
+            _require(isinstance(saved, dict) and set(saved) == set(fresh))
+            _require(saved["type"] == fresh["type"] and saved["grant"] == self._grant_id)
+            _require(type(saved["length"]) is int and saved["length"] >= 0 and type(saved["closed"]) is bool)
+            _require(_match(_KEY, saved["head"]) if saved["length"] else saved["head"] is None)
+        except FileNotFoundError:
+            return fresh
+        except (OSError, ValueError, RecursionError):
+            raise CommitmentRefused("the signer state is unreadable") from None
+        return saved
+
+    def _save(self, length: int, head: Optional[str], closed: bool) -> None:
+        """Replace the state file whole and flush it, or refuse: the caller releases nothing before."""
+        data = _bytes({"type": "signer-state/0.1", "grant": self._grant_id, "length": length,
+                       "head": head, "closed": closed})
+        tmp = self._dir / f"{self._grant_id}.tmp"
+        try:
+            with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+                f.write(data)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, self._dir / f"{self._grant_id}.json")
+            directory = os.open(self._dir, os.O_RDONLY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        except OSError:
+            raise CommitmentRefused("the signer state cannot be saved") from None
 
 
 class _State:
