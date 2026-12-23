@@ -137,6 +137,7 @@ class Signer:
 
     def send(self, t: CommitmentTranscript, action: str, terms: dict) -> None:
         """Append a signed offer or accept, or raise `CommitmentRefused` and sign nothing."""
+        terms = copy.deepcopy(terms)  # what is checked is what gets signed
         with self._lock:
             state = self._check(t)
             try:

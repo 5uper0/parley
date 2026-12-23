@@ -193,3 +193,24 @@ def test_session_id_depends_on_every_contribution():
     assert SESSION != derive_session({"Ana": "a1" * 16, "Bob": "b3" * 16})
     with pytest.raises(ValueError):
         derive_session({"Ana": "a1" * 16, "Bob": "short"})
+
+
+def test_terms_edited_mid_send_are_not_what_gets_signed():
+    ana, bob = Party("Ana", "Bob"), Party("Bob", "Ana")
+    what = terms(10)
+
+    class Meddler(CommitmentTranscript):
+        @property
+        def messages(self):
+            what["amount"] = 40
+            return self._messages
+
+        @messages.setter
+        def messages(self, value):
+            self._messages = value
+
+    roster = {p.root.owner: p.root.card().pubkey_hex for p in (ana, bob)}
+    t = Meddler({"Ana": ana.grant, "Bob": bob.grant})
+    signer = Signer(ana.agent, ana.grant, ana.sheet, roster=roster, session=SESSION)
+    signer.send(t, "offer", what)
+    assert t.messages[0]["terms"]["amount"] == 10
