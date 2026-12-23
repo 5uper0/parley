@@ -123,7 +123,17 @@ def verify_transcript(transcript, require_signed: bool = False, expected_session
     its own keys could forge a transcript that verifies. The roster must come from the owners,
     never from the receipt. Independently of a roster, one key may not stand for two owners and
     one owner may not use two keys in the same record.
+
+    A `commitment.CommitmentTranscript` has no lenient mode: ``roster`` and ``expected_session``
+    are required, and leaving either out raises ``ValueError`` instead of checking less.
     """
+    from .commitment import CommitmentTranscript, verify_commitments  # it imports this module
+    if isinstance(transcript, CommitmentTranscript):
+        if not isinstance(roster, dict):
+            raise ValueError("a commitment record needs a roster: {owner: pubkey_hex}, pinned out of band")
+        if not isinstance(expected_session, str) or not expected_session:
+            raise ValueError("a commitment record needs the expected session id")
+        return verify_commitments(transcript, roster, expected_session)
     if roster is not None or expected_session is not None:
         require_signed = True  # a pin or a session binding on an unsigned verdict binds nothing
     roster = {o: _norm(k) for o, k in roster.items()} if roster is not None else None
