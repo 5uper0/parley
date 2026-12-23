@@ -1,0 +1,126 @@
+"""AC1: two agents of different owners commit through an untrusted relay, and each side verifies the
+record offline. The roster and the session are not optional for a commitment record."""
+import json
+import time
+
+import pytest
+
+pytest.importorskip("nacl")
+
+from parley.net.commitment import (  # noqa: E402
+    CommitmentRefused, CommitmentTranscript, Signer, derive_session, issue_grant)
+from parley.net.identity import Identity, verify_transcript  # noqa: E402
+from parley.preferences import HardConstraint, PreferenceSheet  # noqa: E402
+
+SESSION = derive_session({"Ana": "a1" * 16, "Bob": "b2" * 16})
+
+
+def relay(t):
+    """The record crosses the wire as JSON, so nothing survives by object identity."""
+    return CommitmentTranscript.from_dict(json.loads(json.dumps(t.to_dict())))
+
+
+class Party:
+    def __init__(self, owner, audience, hard=None, **grant):
+        self.root, self.agent = Identity.generate(owner), Identity.generate(owner)
+        self.grant = issue_grant(self.root, **{
+            "agent_key": self.agent.card().pubkey_hex, "audience": audience, "session": SESSION,
+            "actions": ["offer", "accept"], "items": ["logo-design"], "max_amount": 100,
+            "expires": int(time.time()) + 600, **grant})
+        self.sheet = PreferenceSheet(owner, hard=hard)
+
+
+def room(ana=None, bob=None):
+    ana, bob = ana or Party("Ana", "Bob"), bob or Party("Bob", "Ana")
+    roster = {"Ana": ana.root.card().pubkey_hex, "Bob": bob.root.card().pubkey_hex}
+    signers = [Signer(p.agent, p.grant, p.sheet, roster=roster, session=SESSION) for p in (ana, bob)]
+    return CommitmentTranscript({"Ana": ana.grant, "Bob": bob.grant}), roster, *signers
+
+
+def terms(amount):
+    return {"item": "logo-design", "amount": amount}
+
+
+def test_honest_run():
+    t, roster, ana, bob = room()
+    ana.send(t, "offer", terms(90))
+    t = relay(t)
+    bob.send(t, "offer", terms(80))  # a counter-offer replaces the first offer
+    t = relay(t)
+    ana.send(t, "accept", terms(80))
+    t = relay(t)
+    bob.close(t)
+    t = relay(t)
+    ana.close(t)
+    for side in (relay(t), relay(t)):
+        assert verify_transcript(side, roster=roster, expected_session=SESSION)
+
+
+def test_omitting_the_roster_or_the_session_errors():
+    t, roster, _, _ = room()
+    with pytest.raises(ValueError, match="roster"):
+        verify_transcript(t, expected_session=SESSION)
+    with pytest.raises(ValueError, match="session"):
+        verify_transcript(t, roster=roster)
+    with pytest.raises(ValueError, match="roster"):
+        verify_transcript(t)
+
+
+@pytest.mark.parametrize("bob, amount", [
+    (dict(max_amount=50), 51),
+    (dict(actions=["offer"]), 10),
+    (dict(items=["other"]), 10),
+    (dict(hard=[HardConstraint("secret cap", lambda o: o["amount"] <= 60)]), 61),
+])
+def test_signer_refuses_before_signing(bob, amount, monkeypatch):
+    t, _, ana, signer = room(bob=Party("Bob", "Ana", **bob))
+    ana.send(t, "offer", terms(amount))
+    before = t.to_dict()
+    monkeypatch.setattr(Identity, "sign", lambda *a: pytest.fail("a refused message was signed"))
+    with pytest.raises(CommitmentRefused) as err:
+        signer.send(t, "accept", terms(amount))
+    assert t.to_dict() == before
+    assert "secret cap" not in str(err.value)
+
+
+def test_signer_refuses_an_expired_grant_on_either_side():
+    past = int(time.time()) - 1
+    t, _, ana, bob = room(bob=Party("Bob", "Ana", expires=past))
+    for signer in (ana, bob):
+        with pytest.raises(CommitmentRefused):
+            signer.send(t, "offer", terms(10))
+
+
+def test_the_limit_is_cumulative_and_a_forked_history_does_not_reset_it():
+    t, _, ana, bob = room()
+    ana.send(t, "offer", terms(60))
+    fork = relay(t)
+    bob.send(t, "accept", terms(60))
+    with pytest.raises(CommitmentRefused):
+        ana.send(t, "offer", terms(41))
+    with pytest.raises(CommitmentRefused):  # the relay hides Bob's own accept from Bob
+        bob.send(fork, "accept", terms(60))
+    ana.send(t, "offer", terms(40))
+
+
+def test_signer_refuses_a_record_that_carries_another_grant_of_its_owner():
+    bob = Party("Bob", "Ana", max_amount=50)
+    t, _, ana, signer = room(bob=bob)
+    t.grants["Bob"] = issue_grant(bob.root, **{
+        **{k: v for k, v in bob.grant.items() if k not in ("type", "issuer", "sig")}, "max_amount": 100})
+    ana.send(t, "offer", terms(80))
+    with pytest.raises(CommitmentRefused):
+        signer.send(t, "accept", terms(80))
+
+
+def test_a_closed_signer_signs_nothing_more():
+    t, _, ana, _ = room()
+    ana.close(t)
+    with pytest.raises(CommitmentRefused):
+        ana.send(t, "offer", terms(10))
+
+
+def test_session_id_depends_on_every_contribution():
+    assert SESSION != derive_session({"Ana": "a1" * 16, "Bob": "b3" * 16})
+    with pytest.raises(ValueError):
+        derive_session({"Ana": "a1" * 16, "Bob": "short"})
