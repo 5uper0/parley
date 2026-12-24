@@ -112,7 +112,10 @@ class Side:
         try:
             self._setup()
         except BaseException:
-            self.cleanup()
+            try:
+                self.cleanup()
+            except (Exception, SystemExit) as e:  # report it, but raise what broke the setup
+                print(f"cleanup failed on {host}, remove {self.dir}: {e}", file=sys.stderr)
             raise
 
     def _setup(self):
