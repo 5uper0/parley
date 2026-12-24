@@ -13,9 +13,9 @@ const p = "mt-4 max-w-[62ch] leading-[1.6] text-muted";
 // One real run, 2026-12-24, two machines. Seller minimum 700, buyer maximum 800.
 const steps = [
   { who: "Seller's agent", text: "offers 900", kind: "sent" },
-  { who: "Buyer's agent", text: "cannot accept 900: over its owner's maximum", kind: "blocked" },
+  { who: "Buyer's agent", text: "refuses 900: red line (over 800, not in the signed record)", kind: "blocked" },
   { who: "Buyer's agent", text: "offers 600", kind: "sent" },
-  { who: "Seller's agent", text: "cannot accept 600: under its owner's minimum", kind: "blocked" },
+  { who: "Seller's agent", text: "refuses 600: red line (under 700, not in the signed record)", kind: "blocked" },
   { who: "Seller's agent", text: "offers 800", kind: "sent" },
   { who: "Buyer's agent", text: "accepts 800", kind: "agreed" },
 ];
@@ -36,7 +36,7 @@ const tone = { sent: "text-ink", blocked: "text-redline-text", agreed: "text-ver
         </h1>
         <p class={p}>
           One agent sells a logo design and will not go under 700. The other buys and will not go over 800.
-          Neither is told the other's limit. This is a recorded run on two separate machines.
+          The numbers are sample values with no currency. Neither agent is told the other's limit. This is a recorded run on two separate machines.
         </p>
 
         <ol class={`${card} mt-8 divide-y divide-hairline`}>
@@ -48,28 +48,32 @@ const tone = { sent: "text-ink", blocked: "text-redline-text", agreed: "text-ver
           ))}
         </ol>
         <p class={p}>
-          The two refusals happen on the agent's own machine: the code will not sign, so no message goes out.
-          Offers and the acceptance are signed and chained by hash, and both sides sign the end of the chain.
+          The code will not sign an acceptance outside its owner's limit. The script still tells the relay
+          which price was refused, so the relay learns a bound. The limits in brackets are added here for you
+          to read. Offers and the acceptance are signed and chained by hash, and both sides sign the end of the chain.
         </p>
 
-        <h2 class={h2}>What both owners can check afterwards</h2>
+        <h2 class={h2}>What each side checked afterwards</h2>
         <p class={p}>
-          Each side verified its own copy of the record: success. Then the record was tampered with twice.
+          Each side checked the record the relay sent it: success. Then the record was tampered with twice.
           A changed price failed on both sides, and a replayed last message failed on both sides.
         </p>
 
         <h2 class={h2}>Run it yourself</h2>
-        <pre class={`${card} mt-4 overflow-x-auto px-5 py-4 font-mono text-[13px] leading-[1.9] text-ink`}><code>git clone https://github.com/5uper0/parley
+        <pre class={`${card} mt-4 whitespace-pre-wrap [overflow-wrap:anywhere] px-5 py-4 font-mono text-[13px] leading-[1.9] text-ink`}><code>git clone https://github.com/5uper0/parley
 cd parley
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[crypto]"
 python scripts/a2a_demo.py local local</code></pre>
         <p class={p}>
-          It installs one dependency (pynacl) into a temporary environment. To use two machines, replace
-          <code class="font-mono">local local</code> with two SSH host names.
+          Needs Python 3.10 or later. With two SSH host names instead of <code class="font-mono">local local</code>,
+          the script installs pynacl into a temporary environment on each host.
           <a class={link} href={DEMO_SRC}>Read the script</a>.
         </p>
 
         <h2 class={h2}>What this demo does not show</h2>
         <ul class="mt-4 max-w-[62ch] list-disc space-y-2 pl-5 leading-[1.6] text-muted">
+          <li>The record does not prove either limit was kept. Each limit is enforced only by that side's own code; the other side can check only the public cap of 1000.</li>
           <li>One operator typed both limits and can reach both machines.</li>
           <li>The agents follow a fixed price list. They are not language models.</li>
           <li>The transport is SSH, not the A2A protocol.</li>
@@ -77,7 +81,7 @@ python scripts/a2a_demo.py local local</code></pre>
           <li>The owners' public keys are handed over by the relay, not confirmed by the owners themselves.</li>
         </ul>
 
-        <p class="mt-10 text-[13.5px] text-subtle">
+        <p class="mt-10 text-[13.5px] text-muted">
           <a href="/" class={link}>Back to the overview</a> &middot;
           <a href="/verify-ai-agent-decision/" class={link}>Check a group decision's receipt</a>
         </p>
