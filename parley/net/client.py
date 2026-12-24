@@ -22,13 +22,13 @@ from parley.agent import Verdict
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """urllib re-sends Authorization to wherever a 3xx points, so a bot could hand our token to
-    another host. A bot has no reason to redirect: every 3xx raises HTTPError."""
+    another host. Nothing we call with a credential needs a redirect: every 3xx raises HTTPError."""
 
     def redirect_request(self, *args, **kwargs):
         return None
 
 
-_opener = urllib.request.build_opener(_NoRedirect)
+opener = urllib.request.build_opener(_NoRedirect)
 
 
 class RemoteAgent:
@@ -53,7 +53,7 @@ class RemoteAgent:
 
     def _get(self, path):
         req = urllib.request.Request(self.url + path, headers=self._headers())
-        with _opener.open(req, timeout=self.timeout) as r:
+        with opener.open(req, timeout=self.timeout) as r:
             return json.loads(r.read())
 
     def bind(self, session: str) -> None:
@@ -69,7 +69,7 @@ class RemoteAgent:
             payload.update(session=self.session, nonce=nonce)
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(self.url + "/consider", data=body, headers=self._headers())
-        with _opener.open(req, timeout=self.timeout) as r:
+        with opener.open(req, timeout=self.timeout) as r:
             d = json.loads(r.read())
         if not _well_formed(d, self.owner):
             raise ValueError(f"malformed verdict from {self.url}")
