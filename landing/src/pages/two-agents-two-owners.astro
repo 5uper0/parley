@@ -62,7 +62,8 @@ const tone = { sent: "text-ink", blocked: "text-redline-text", agreed: "text-ver
         <h2 class={h2}>Run it yourself</h2>
         <pre class={`${card} mt-4 whitespace-pre-wrap [overflow-wrap:anywhere] px-5 py-4 font-mono text-[13px] leading-[1.9] text-ink`}><code>git clone https://github.com/5uper0/parley
 cd parley
-python3 -m venv .venv && . .venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -e ".[crypto]"
 python scripts/a2a_demo.py local local</code></pre>
         <p class={p}>
