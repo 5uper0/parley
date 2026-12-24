@@ -13,7 +13,8 @@ omitted.
   `verify_transcript` checks these records too and raises `ValueError` when `roster` or
   `expected_session` is missing. `Signer` saves what it has signed under `~/.parley/signer`, so a
   restart does not reset the limit; it needs POSIX file locks. A session id must be 64 lowercase hex
-  digits, as `derive_session` returns; this blocks chosen names, not a reused id. Verdict transcripts
+  digits, as `derive_session` returns; this checks the format only, not that the id was derived
+  or is fresh. Verdict transcripts
   verify exactly as before.
 
 ### Security
