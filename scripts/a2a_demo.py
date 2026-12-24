@@ -1,14 +1,16 @@
 """Two owners' agents on two machines agree a price through a relay that holds no key.
 
-Each side keeps its keys, grant state and private limit on its own machine. The relay (this
-process) only carries JSON over ssh. The agents are fixed price ladders, not LLMs: the point is
+Each side keeps its keys and grant state on its own machine. The relay (this process) carries JSON
+over ssh. The agents are fixed price ladders, not LLMs: the point is
 what gets signed, refused and verified, not how clever the bargaining is.
 
     python scripts/a2a_demo.py local local          # both sides on this machine
     python scripts/a2a_demo.py m1ci macbook12       # two ssh hosts, each needs Python >= 3.10
 
-Limits of this proof: the transport is ssh, not the A2A protocol; the two root public keys are
-exchanged through the relay, so a real run must compare the printed fingerprints out of band.
+This is a single-operator demo, not a proof between two distrusting owners: the operator types both
+price limits here and can reach both hosts over ssh (a limit is never sent to the other side or
+written into the record); each root key sits beside its agent key; the root public keys and the
+record both sides judge come from the relay; the transport is ssh, not the A2A protocol.
 """
 import argparse
 import copy
@@ -93,8 +95,8 @@ def agent(state: Path, command: str, data: dict) -> dict:
         try:
             signer.send(t, "offer", {"item": TASK, "amount": amount})
             return {"record": t.to_dict(), "log": log + [f"offer {amount}"]}
-        except CommitmentRefused as e:
-            log.append(f"own offer {amount} blocked: {e}")
+        except CommitmentRefused:
+            pass  # saying which of its own prices a side may not offer would narrow its limit
     return {"record": t.to_dict(), "log": log + ["walk away"], "walk": True}
 
 
@@ -107,6 +109,13 @@ class Side:
             self.dir = tempfile.mkdtemp(prefix="parley-a2a-")
             return
         self.dir = self._ssh("mktemp -d /tmp/parley-a2a-XXXXXX").strip()
+        try:
+            self._setup()
+        except BaseException:
+            self.cleanup()
+            raise
+
+    def _setup(self):
         tar = subprocess.run(["tar", "-C", str(ROOT), "--exclude=__pycache__", "-cf", "-", "parley",
                               "scripts/a2a_demo.py", "scripts/a2a_check.py"],
                              capture_output=True, check=True).stdout
@@ -173,11 +182,11 @@ def run(host_a: str, host_b: str, seller_min: int, buyer_max: int, say=print) ->
 
         mine = both(record)
         for s, (status, _) in zip(sides, mine):
-            say(f"{s.name} verifies own copy: {status}")
+            say(f"{s.name} verifies the record: {status}")
         report = {"outcome": outcome(*mine), "record": record}
         say(f"outcome: {report['outcome']}")
 
-        if record["messages"]:
+        if report["outcome"] == "success":  # tampering with a failed record proves nothing
             forged = copy.deepcopy(record)
             forged["messages"][-1]["terms"]["amount"] += 1
             replayed = copy.deepcopy(record)
@@ -189,7 +198,10 @@ def run(host_a: str, host_b: str, seller_min: int, buyer_max: int, say=print) ->
         return report
     finally:
         for s in sides:
-            s.cleanup()
+            try:
+                s.cleanup()
+            except (Exception, SystemExit) as e:  # one host failing must not leave keys on the other
+                say(f"cleanup failed on {s.host}, remove {s.dir}: {e}")
 
 
 def main():

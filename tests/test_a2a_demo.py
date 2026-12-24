@@ -25,3 +25,4 @@ def test_limits_that_do_not_overlap_end_without_a_deal():
     report = run("local", "local", 900, 500, say=lambda _: None)
     assert report["outcome"] == "failure"
     assert all(m["action"] == "offer" for m in report["record"]["messages"])
+    assert "price changed by the relay" not in report
