@@ -1,0 +1,93 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+
+const DEMO_SRC = "https://github.com/5uper0/parley/blob/main/scripts/a2a_demo.py";
+const wrap = "mx-auto w-full max-w-[880px] px-6 md:px-10";
+const card = "rounded-[14px] border border-hairline bg-surface";
+const link = "text-indigo-text underline decoration-hairline underline-offset-2 transition-colors hover:decoration-current";
+const h2 = "mt-14 font-display text-[1.5rem] tracking-[-0.02em] text-ink";
+const p = "mt-4 max-w-[62ch] leading-[1.6] text-muted";
+
+// One real run, 2026-12-24, two machines. Seller minimum 700, buyer maximum 800.
+const steps = [
+  { who: "Seller's agent", text: "offers 900", kind: "sent" },
+  { who: "Buyer's agent", text: "refuses 900: red line (over 800, not in the signed record)", kind: "blocked" },
+  { who: "Buyer's agent", text: "offers 600", kind: "sent" },
+  { who: "Seller's agent", text: "refuses 600: red line (under 700, not in the signed record)", kind: "blocked" },
+  { who: "Seller's agent", text: "offers 800", kind: "sent" },
+  { who: "Buyer's agent", text: "accepts 800", kind: "agreed" },
+];
+const tone = { sent: "text-ink", blocked: "text-redline-text", agreed: "text-verify" };
+---
+
+<Layout
+  title="Two AI agents, two owners, one signed deal"
+  description="A recorded Parley run: two agents on two machines agree on a price inside each owner's private limit, both sign the record, and a changed or replayed message fails verification."
+  path="/two-agents-two-owners/"
+>
+  <div class="flex min-h-screen flex-col">
+    <div class={wrap}><Header /></div>
+    <main class="flex-1 pb-20">
+      <section class={wrap}>
+        <h1 class="font-display text-[clamp(2.1rem,5.5vw,3.3rem)] leading-[1.06] tracking-[-0.028em] text-ink">
+          Two AI agents, two owners, one signed deal.
+        </h1>
+        <p class={p}>
+          One agent sells a logo design and will not go under 700. The other buys and will not go over 800.
+          The numbers are sample values with no currency. Neither agent is told the other's limit. This is a recorded run on two separate machines.
+        </p>
+
+        <ol class={`${card} mt-8 divide-y divide-hairline`}>
+          {steps.map((s) => (
+            <li class="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:gap-4">
+              <span class="w-36 shrink-0 text-muted">{s.who}</span>
+              <span class={tone[s.kind]}>{s.text}</span>
+            </li>
+          ))}
+        </ol>
+        <p class={p}>
+          The code will not sign an acceptance outside its owner's limit. The script still tells the relay
+          which price was refused, so the relay learns a bound. The limits in brackets are added here for you
+          to read. Offers and the acceptance are signed and chained by hash, and both sides sign the end of the chain.
+        </p>
+
+        <h2 class={h2}>What each side checked afterwards</h2>
+        <p class={p}>
+          Each side checked the record the relay sent it: success. Then the record was tampered with twice.
+          A changed price failed on both sides, and a replayed last message failed on both sides.
+        </p>
+
+        <h2 class={h2}>Run it yourself</h2>
+        <pre class={`${card} mt-4 whitespace-pre-wrap [overflow-wrap:anywhere] px-5 py-4 font-mono text-[13px] leading-[1.9] text-ink`}><code>git clone https://github.com/5uper0/parley
+cd parley
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[crypto]"
+python scripts/a2a_demo.py local local</code></pre>
+        <p class={p}>
+          Needs Python 3.10 or later. With two SSH host names instead of <code class="font-mono">local local</code>,
+          the script installs pynacl into a temporary environment on each host.
+          <a class={link} href={DEMO_SRC}>Read the script</a>.
+        </p>
+
+        <h2 class={h2}>What this demo does not show</h2>
+        <ul class="mt-4 max-w-[62ch] list-disc space-y-2 pl-5 leading-[1.6] text-muted">
+          <li>You cannot tell from the record that either limit was kept. Each limit is enforced only by that side's own code; the other side can check only the public cap of 1000.</li>
+          <li>One operator typed both limits and can reach both machines.</li>
+          <li>The agents follow a fixed price list. They are not language models.</li>
+          <li>The transport is SSH, not the A2A protocol.</li>
+          <li>Whoever relays the messages can read the offers, and offers hint at the limits.</li>
+          <li>The owners' public keys are handed over by the relay, not confirmed by the owners themselves.</li>
+        </ul>
+
+        <p class="mt-10 text-[13.5px] text-muted">
+          <a href="/" class={link}>Back to the overview</a> &middot;
+          <a href="/verify-ai-agent-decision/" class={link}>Check a group decision's receipt</a>
+        </p>
+      </section>
+    </main>
+    <Footer />
+  </div>
+</Layout>
