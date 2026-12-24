@@ -14,6 +14,8 @@ import json
 import os
 import urllib.request
 
+from parley.net.client import opener
+
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 MODEL = os.environ.get("PARLEY_VOICE_MODEL", "anthropic/claude-opus-4-8")
 MAX_TOKENS = 300          # spoken replies are short
@@ -61,7 +63,7 @@ def _post(payload, api_key, transport=None):
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
                  "X-Title": "Parley voice negotiator"},
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with opener.open(req, timeout=30) as r:
         return json.loads(r.read())
 
 

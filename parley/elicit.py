@@ -507,11 +507,13 @@ def http_elicitor(api_key: Optional[str] = None, model: str = "anthropic/claude-
             reply = transport(payload)
         else:
             import urllib.request
+
+            from .net.client import opener
             req = urllib.request.Request(
                 endpoint, data=json.dumps(payload).encode(),
                 headers={"Authorization": f"Bearer {api_key}",
                          "Content-Type": "application/json", "X-Title": "Parley elicitation"})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with opener.open(req, timeout=60) as r:
                 reply = json.loads(r.read())
         content = reply["choices"][0]["message"]["content"]
         return json.loads(content)
