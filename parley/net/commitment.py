@@ -297,6 +297,8 @@ def _replay(t, roster, session, now=None) -> _State:
 def _check_grant(g, issuer, audience, root_key, session) -> None:
     _require(isinstance(g, dict) and set(g) == _GRANT_KEYS and g["type"] == "grant/0.1")
     _require(g["issuer"] == issuer and g["audience"] == audience and g["session"] == session)
+    # a chosen name like "room1" gets reused, and reuse allows replay; the format cannot prove derivation
+    _require(_match(_KEY, session))
     _require(isinstance(g["actions"], list) and all(a in ACTIONS for a in g["actions"]))
     _require(isinstance(g["items"], list) and all(_match(_ITEM, i) for i in g["items"]))
     _require(_amount(g["max_amount"]) and _amount(g["expires"]) and _match(_KEY, g["agent_key"]))
