@@ -10,9 +10,11 @@ import pytest
 pytest.importorskip("nacl")
 
 from parley.net.commitment import (  # noqa: E402
-    CommitmentRefused, CommitmentTranscript, Signer, derive_session, envelope, issue_grant)
+    CommitmentRefused, CommitmentTranscript, Signer, close_head, derive_session, envelope,
+    issue_grant)
 from parley.net.identity import Identity, verify_transcript  # noqa: E402
 from parley.preferences import HardConstraint, PreferenceSheet  # noqa: E402
+from parley.transcript import canonical_json  # noqa: E402
 
 STATE = tempfile.TemporaryDirectory()  # state files are named after the grant, so tests never share one
 SESSION = derive_session({"Ana": "a1" * 16, "Bob": "b2" * 16})
@@ -219,3 +221,30 @@ def test_terms_edited_mid_send_are_not_what_gets_signed():
                     state_dir=STATE.name)
     signer.send(t, "offer", what)
     assert t.messages[0]["terms"]["amount"] == 10
+
+
+@pytest.mark.parametrize("chosen", ["room1", "A1" * 32, SESSION[:-1], SESSION + "\n"])
+def test_a_session_id_that_is_not_a_digest_is_refused(chosen):
+    ana, bob = Party("Ana", "Bob"), Party("Bob", "Ana")
+    roster = {p.root.owner: p.root.card().pubkey_hex for p in (ana, bob)}
+    body = {k: v for k, v in ana.grant.items() if k != "sig"}
+    body["session"] = chosen
+    grant = {**body, "sig": ana.root.sign(canonical_json(body).encode())}
+    with pytest.raises(ValueError, match="session"):
+        Signer(ana.agent, grant, ana.sheet, roster=roster, session=chosen, state_dir=STATE.name)
+    with pytest.raises(ValueError):
+        issue_grant(ana.root, agent_key=body["agent_key"], audience="Bob", session=chosen,
+                    actions=["offer"], items=body["items"], max_amount=1, expires=body["expires"])
+    t = CommitmentTranscript(grants={})
+    for p, other in ((ana, bob), (bob, ana)):
+        forged = {**{k: v for k, v in p.grant.items() if k != "sig"}, "session": chosen}
+        t.grants[p.root.owner] = {**forged, "sig": p.root.sign(canonical_json(forged).encode())}
+    t.heads = {p.root.owner: close_head(p.agent, t, chosen) for p in (ana, bob)}
+    assert not verify_transcript(t, roster=roster, expected_session=chosen)
+
+
+def test_close_on_a_record_without_heads_is_a_refusal():
+    t, _, ana, _ = room()
+    t.heads = None
+    with pytest.raises(CommitmentRefused):
+        ana.close(t)
