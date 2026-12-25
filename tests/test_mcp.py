@@ -417,3 +417,14 @@ def test_decide_names_the_option_and_attribute_of_a_non_number(value, lo):
     assert result["isError"] is True
     text = result["content"][0]["text"]
     assert "'a'" in text and "'cost'" in text
+
+
+@pytest.mark.parametrize("value, weight", [("nan", 1), (10**400, 1), (5, "2"), (5, None)])
+def test_decide_refuses_a_nan_huge_or_non_number_weight(value, weight):
+    spec = {"title": "t", "options": [{"id": "a", "cost": value}],
+            "parties": [{"owner": "Ana", "utility": [
+                {"attr": "cost", "weight": weight, "direction": "lower", "lo": 0, "hi": 10}]}]}
+    replies, _ = _talk([INIT, _call("parley_decide", {"spec": spec})])
+    result = replies[-1]["result"]
+    assert result["isError"] is True
+    assert "'cost'" in result["content"][0]["text"]
