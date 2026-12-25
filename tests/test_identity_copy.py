@@ -30,9 +30,10 @@ CAPTION = (
     "who try to cheat."
 )
 HOME_CAPTION = (
-    "Early, version {version}, no outside users yet. It picks from a list you give it. "
+    "Version {version}. It picks from a list you give it. "
     "Scores and yes or no answers reveal part of each range, cheating owners are not handled, and privacy needs a separate process per owner."
 )
+HERO_CAPTION = "Early release, no outside users yet. Scores and answers still show part of each range."
 INSTALL = "pip install parley-consensus"
 SAMPLE_LABEL = "Illustration of a recorded sample run."
 
@@ -156,3 +157,8 @@ def test_ac2_home_scope_caption_is_the_spec_caption_with_the_generated_version()
     end = home.index(";\n", start)
     literal = home[start:end].strip().strip("`")
     assert literal.replace("${receiptDinner.version}", _version()) == HOME_CAPTION.format(version=_version())
+
+
+def test_ac3_home_hero_caption_states_the_status_and_the_limit_next_to_the_claim():
+    hero = (SRC / "components" / "identity" / "Hero.astro").read_text(encoding="utf-8")
+    assert f">{HERO_CAPTION}</p>" in hero
