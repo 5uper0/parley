@@ -118,8 +118,12 @@ class UtilityTerm:
         if self.prefer is not None:
             return (self.weight if val == self.prefer else 0.0, self.weight)
         if self.direction and val is not _MISSING and self.lo is not None and self.hi is not None:
-            span = self.hi - self.lo
-            norm = 0.0 if span == 0 else (float(val) - self.lo) / span
+            try:
+                span = self.hi - self.lo
+                norm = 0.0 if span == 0 else (float(val) - self.lo) / span
+            except (TypeError, ValueError):
+                raise ValueError(f"option {option.get('id')!r}, attribute {self.attr!r}: "
+                                 "value, lo and hi must be numbers") from None
             norm = max(0.0, min(1.0, norm))
             if self.direction == "lower":
                 norm = 1.0 - norm

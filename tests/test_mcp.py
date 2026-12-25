@@ -405,3 +405,15 @@ def test_tool_errors_do_not_echo_spec_values():
     assert result["isError"] is True
     assert "SECRET-VALUE" not in json.dumps(result)
     assert "SECRET-VALUE" not in stderr
+
+
+@pytest.mark.parametrize("value, lo", [("cheap", 0), (5, "0")])
+def test_decide_names_the_option_and_attribute_of_a_non_number(value, lo):
+    spec = {"title": "t", "options": [{"id": "a", "cost": value}],
+            "parties": [{"owner": "Ana", "utility": [
+                {"attr": "cost", "direction": "lower", "lo": lo, "hi": 10}]}]}
+    replies, _ = _talk([INIT, _call("parley_decide", {"spec": spec})])
+    result = replies[-1]["result"]
+    assert result["isError"] is True
+    text = result["content"][0]["text"]
+    assert "'a'" in text and "'cost'" in text
