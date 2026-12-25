@@ -173,3 +173,10 @@ def test_unknown_fields_and_versions_are_refused(ana, bob, check):
     for bad in ({**data, "note": "hi"}, {**data, "type": "commitment-record/9"}, [], None):
         with pytest.raises(ValueError):
             CommitmentTranscript.from_dict(bad)
+
+
+def test_a_record_under_a_grant_that_expired_in_1970_still_verifies():
+    """The documented limit: the record holds no trusted time, so the check cannot say when it was signed."""
+    ana, bob = Party("Ana", "Bob", expires=1), Party("Bob", "Ana", expires=1)
+    roster = {"Ana": ana.root.card().pubkey_hex, "Bob": bob.root.card().pubkey_hex}
+    assert verify_transcript(deal(ana, bob), roster=roster, expected_session=SESSION)
