@@ -301,7 +301,7 @@ The net layer is hardened against the obvious attacks (see `tests/test_redteam.p
 
 Not yet (honest limits, do not rely on it against owners who try to cheat):
 - **Grant expiry is not judged after the fact** (two-party commitment records, on `main`, not in the
-  0.2.1 release). A record signed under a grant that has since expired, even one dated 1970, still
+  0.2.1 release). A record signed after its grant expired, even a grant dated 1970, still
   verifies: it holds no trusted time, and only an honest `Signer` refuses to sign under an expired
   grant. For live use, compare each grant's `expires` with your own clock.
 - **Authenticity pinning**, signatures verify against a self-asserted key unless the caller passes a
