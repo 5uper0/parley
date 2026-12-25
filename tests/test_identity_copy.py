@@ -29,6 +29,10 @@ CAPTION = (
     "some of each person's range. It picks from a given list of options and is not built for owners "
     "who try to cheat."
 )
+HOME_CAPTION = (
+    "Early, version {version}, no outside users yet. Scores and yes or no answers reveal part of each "
+    "range, cheating owners are not handled, and privacy needs a separate process per owner."
+)
 INSTALL = "pip install parley-consensus"
 SAMPLE_LABEL = "Illustration of a recorded sample run."
 
@@ -151,4 +155,4 @@ def test_ac2_home_scope_caption_is_the_spec_caption_with_the_generated_version()
     start = home.index("const SCOPE =") + len("const SCOPE =")
     end = home.index(";\n", start)
     literal = home[start:end].strip().strip("`")
-    assert literal.replace("${receiptDinner.version}", _version()) == CAPTION.format(version=_version())
+    assert literal.replace("${receiptDinner.version}", _version()) == HOME_CAPTION.format(version=_version())
