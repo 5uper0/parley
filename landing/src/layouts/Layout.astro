@@ -2,6 +2,9 @@
 import "@fontsource-variable/inter";
 import "@fontsource/jetbrains-mono/400.css";
 import "../styles/global.css";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import interCyrillic from "@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2?url";
+import monoLatin from "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url";
 
 interface Props {
   title?: string;
@@ -23,6 +26,7 @@ const {
   defaultTheme = "light",
 } = Astro.props;
 const url = `https://parleyprotocol.com${path}`;
+const fonts = [interLatin, monoLatin, ...(lang === "uk" ? [interCyrillic] : [])];
 const ga4 = process.env.PARLEY_GA4_ID || "";
 ---
 
@@ -37,6 +41,7 @@ const ga4 = process.env.PARLEY_GA4_ID || "";
     </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {fonts.map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
