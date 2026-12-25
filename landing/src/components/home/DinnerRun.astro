@@ -1,0 +1,107 @@
+---
+// The hero sample: one line from every agent to every option of the recorded dinner run.
+// Verdicts come from receipt-dinner.ts, words from home-hero.ts. HeroExplainer checks at build
+// time that those words match the run.
+import { explainer as x } from "../../data/home-hero";
+import { receiptDinner } from "../../data/receipt-dinner";
+
+const title = (s: string) => s[0].toUpperCase() + s.slice(1);
+const { pick, verdicts } = receiptDinner;
+const owners = [...new Set(verdicts.map((v) => v.owner))];
+const y = (i: number) => 50 + 100 * i;
+const rule = `${x.rule} ${x.tie(title(pick.picked), title(pick.runnerUp))}`;
+
+const options = receiptDinner.options.map((o, i) => {
+  const picked = o.venue === pick.picked;
+  const blocked = verdicts.some((v) => v.option === o.venue && !v.acceptable);
+  return {
+    i,
+    venue: o.venue,
+    kind: blocked ? "stop" : picked ? "win" : "other",
+    name: title(o.venue),
+    cost: x.cost(o.cost),
+    picked,
+    tag: blocked ? x.tags.blocked : picked ? x.tags.picked : x.tags.feasible,
+    text: blocked ? x.plain : rule,
+  };
+});
+const lines = options
+  .flatMap((o) =>
+    owners.map((owner, k) => {
+      const no = verdicts.some((v) => v.option === o.venue && v.owner === owner && !v.acceptable);
+      return { from: y(k), to: y(o.i) + 12 * (k - 1), kind: no ? "stop" : o.picked ? "win" : "other" };
+    }),
+  )
+  .sort((a, b) => Number(a.kind === "win") - Number(b.kind === "win"));
+const at = (kind: string) => options.findIndex((o) => o.kind === kind);
+const aria = x.stageAria(`${owners.slice(0, -1).join(", ")} and ${owners[owners.length - 1]}`, x.plain, title(pick.picked));
+---
+
+<div class="run" data-run data-choice="win" data-order={[at("stop"), at("other"), at("win")].join()}>
+  <div class="run-head">
+    <p id="run-label">{x.sampleLabel}</p>
+    <button type="button" data-replay hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"></path></svg>{x.replay}
+    </button>
+  </div>
+  <p class="sr-only">{aria}</p>
+  <div class="paths" role="group" aria-labelledby="run-label">
+    <div>{owners.map((o) => <div>{o}</div>)}</div>
+    <svg viewBox="0 0 260 300" preserveAspectRatio="none" aria-hidden="true">
+      {lines.map((l) => (
+        <g class={l.kind}>
+          <path d={`M5 ${l.from} C 128 ${l.from}, 132 ${l.to}, 255 ${l.to}`} pathLength="1" />
+          <circle cx="255" cy={l.to} r="4" />
+        </g>
+      ))}
+      {owners.map((_, k) => <circle cx="5" cy={y(k)} r="5" />)}
+    </svg>
+    <div>
+      {options.map((o) => (
+        <button type="button" data-i={o.i} data-kind={o.kind} aria-pressed={String(o.picked)}>
+          <span><b>{o.name}</b><small>{o.cost}</small></span>
+          <strong>{o.tag}</strong>
+        </button>
+      ))}
+    </div>
+  </div>
+  <div class="run-note" aria-live="polite">
+    {options.map((o) => (
+      <div data-detail={o.i} data-kind={o.kind} hidden={!o.picked}>
+        <p class="run-name">{o.name} <small>{o.tag}</small></p>
+        <p>{o.text}</p>
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  const run = document.querySelector<HTMLElement>("[data-run]");
+  const replay = run?.querySelector<HTMLButtonElement>("[data-replay]");
+  if (run && replay) {
+    const buttons = [...run.querySelectorAll<HTMLButtonElement>("[data-i]")];
+    const [stop, last, win] = (run.dataset.order ?? "").split(",");
+    let timer: ReturnType<typeof setTimeout>;
+    const select = (i?: string) => {
+      clearTimeout(timer);
+      for (const b of buttons) {
+        const on = b.dataset.i === i;
+        b.setAttribute("aria-pressed", String(on));
+        if (on) run.dataset.choice = b.dataset.kind;
+      }
+      for (const d of run.querySelectorAll<HTMLElement>("[data-detail]")) d.hidden = d.dataset.detail !== i;
+    };
+    for (const b of buttons) b.addEventListener("click", () => select(b.dataset.i));
+    replay.hidden = false;
+    replay.addEventListener("click", () => {
+      select(stop);
+      run.classList.remove("play");
+      void run.offsetWidth;
+      run.classList.add("play");
+      timer = setTimeout(() => {
+        select(last);
+        timer = setTimeout(() => select(win), 3100);
+      }, 3100);
+    });
+  }
+</script>

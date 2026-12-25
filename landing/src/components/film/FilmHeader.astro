@@ -1,4 +1,5 @@
 ---
+import wordmark from "../../assets/wordmark.svg?raw";
 import { menu, menuButton } from "../../data/film-copy";
 
 const item =
@@ -6,13 +7,11 @@ const item =
 ---
 
 <header class="film-header" data-film-header>
-  <div class="mx-auto flex w-full max-w-[880px] flex-wrap items-center justify-between gap-x-4 px-6 py-2 md:px-10">
-    <a href="/" class="inline-flex min-h-11 items-center font-display text-[21px] tracking-[-0.025em] text-ink">
-      parley<span class="text-redline" aria-hidden="true">.</span>
-    </a>
+  <div class="home-wrap flex flex-wrap items-center justify-between gap-x-4 py-2">
+    <a href="/" class="word" aria-label="Parley" set:html={wordmark} />
     <button
       type="button"
-      class="film-menu-btn min-h-11 min-w-11 items-center justify-center rounded-full border border-hairline bg-surface px-4 text-[14px] text-ink"
+      class="film-menu-btn min-h-11 min-w-11 items-center justify-center rounded-lg border border-hairline bg-surface px-4 text-[14px] text-ink"
       aria-expanded="false"
       aria-controls="film-nav"
       data-film-menu-btn

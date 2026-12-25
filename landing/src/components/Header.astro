@@ -1,81 +1,81 @@
 ---
+import wordmark from "../assets/wordmark.svg?raw";
 import { langTargets } from "../data/langs";
 interface Props {
-  large?: boolean;
-  padded?: boolean;
   lang?: "en" | "es" | "uk";
 }
-const { large = false, padded = true, lang = "en" } = Astro.props;
+const { lang = "en" } = Astro.props;
 const t = {
-  en: { how: "How it works", demo: "Demo", theme: "theme", aria: "Switch between light and dark theme" },
-  es: { how: "Cómo funciona", demo: "Demo", theme: "tema", aria: "Cambiar entre tema claro y oscuro" },
-  uk: { how: "Як це працює", demo: "Демо", theme: "тема", aria: "Перемкнути світлу й темну тему" },
+  en: { how: "How it works", demo: "Demo", guides: "Guides", menu: "Menu", aria: "Switch between light and dark theme" },
+  es: { how: "Cómo funciona", demo: "Demo", guides: "Guías", menu: "Menú", aria: "Cambiar entre tema claro y oscuro" },
+  uk: { how: "Як це працює", demo: "Демо", guides: "Посібники", menu: "Меню", aria: "Перемкнути світлу й темну тему" },
 }[lang];
 const targets = langTargets(Astro.url.pathname, lang);
 const langNames = { en: "English", es: "Español", uk: "Українська" };
 const langAria = { en: "Language", es: "Idioma", uk: "Мова" }[lang];
+const nav = [
+  { href: "/#how-it-works", label: t.how },
+  { href: "/demo/", label: t.demo },
+  { href: "/#guides", label: t.guides },
+  { href: "https://github.com/5uper0/parley", label: "GitHub", ext: true },
+];
 ---
 
-<header
-  class:list={["flex flex-wrap items-center justify-between gap-x-4", padded && "py-9"]}
->
-  <a
-    href="/"
-    class:list={[
-      "-my-2 inline-flex items-center py-2 font-display tracking-[-0.025em] text-ink",
-      large ? "text-[27px]" : "text-[21px]",
-    ]}
-  >
-    parley<span class="text-redline">.</span>
-  </a>
-  <nav class="flex flex-wrap items-center gap-1">
-    <a
-      href="/#how-it-works"
-      class="hidden min-h-11 items-center px-3 text-[13px] text-muted transition-colors hover:text-ink sm:inline-flex"
-    >
-      {t.how}
-    </a>
-    <a
-      href="/demo/"
-      class="inline-flex min-h-11 items-center px-3 text-[13px] text-muted transition-colors hover:text-ink"
-    >
-      {t.demo}
-    </a>
-    <a
-      href="https://github.com/5uper0/parley"
-      target="_blank"
-      rel="noopener"
-      class="inline-flex min-h-11 items-center px-3 text-[13px] text-muted transition-colors hover:text-ink"
-    >
-      GitHub
-    </a>
-    <ul class="m-0 flex list-none items-center p-0" aria-label={langAria} role="list">
-      {(["en", "es", "uk"] as const).map((l) => (
-        <li>
-          <a
-            href={targets[l]}
-            lang={l}
-            hreflang={l}
-            aria-label={`${l.toUpperCase()}, ${langNames[l]}`}
-            aria-current={l === lang ? "true" : undefined}
-            class:list={[
-              "inline-flex min-h-11 min-w-11 items-center justify-center px-1.5 text-[12.5px] uppercase tracking-wide transition-colors hover:text-ink",
-              l === lang ? "font-semibold text-ink underline decoration-redline decoration-2 underline-offset-[6px]" : "text-muted",
-            ]}
-          >
-            {l}
-          </a>
-        </li>
-      ))}
-    </ul>
-    <button
-      type="button"
-      aria-label={t.aria}
-      aria-pressed="false"
-      onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';this.setAttribute('aria-pressed',r.dataset.theme==='dark');try{localStorage.setItem('parley-theme',r.dataset.theme)}catch(e){}"
-      class="ml-1 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-hairline bg-surface px-3 text-[12.5px] text-muted transition-colors hover:border-indigo hover:text-ink sm:ml-2 sm:px-[15px]"
-    >
-      <span aria-hidden="true">&#9681;</span><span class="hidden sm:inline">{t.theme}</span>
-    </button>
-  </nav>
+<header class="site-head">
+  <div class="site-wrap bar">
+    <a href="/" class="word" aria-label="Parley" set:html={wordmark} />
+    <nav class="wide">
+      {nav.map((n) => <a href={n.href} target={n.ext ? "_blank" : undefined} rel={n.ext ? "noopener" : undefined}>{n.label}</a>)}
+    </nav>
+    <div class="tools">
+      <details class="language">
+        <summary aria-label={`${langAria}: ${lang.toUpperCase()}`}>
+          {lang.toUpperCase()}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+        </summary>
+        <ul role="list">
+          {(["en", "es", "uk"] as const).map((l) => (
+            <li>
+              <a href={targets[l]} lang={l} hreflang={l} aria-current={l === lang ? "true" : undefined}>{langNames[l]}</a>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <button
+        type="button"
+        id="mode"
+        aria-label={t.aria}
+        aria-pressed="false"
+        onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';this.setAttribute('aria-pressed',r.dataset.theme==='dark');try{localStorage.setItem('parley-theme',r.dataset.theme)}catch(e){}"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 13a8.8 8.8 0 1 1-10-10 7.7 7.7 0 0 0 10 10Z"></path></svg>
+      </button>
+      <details class="mobile">
+        <summary aria-label={t.menu}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"></path></svg>
+        </summary>
+        <nav>
+          {nav.map((n) => <a href={n.href} target={n.ext ? "_blank" : undefined} rel={n.ext ? "noopener" : undefined}>{n.label}</a>)}
+        </nav>
+      </details>
+    </div>
+  </div>
 </header>
+
+<script>
+  document.getElementById("mode")?.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "dark"));
+  for (const el of document.querySelectorAll<HTMLDetailsElement>(".tools details")) {
+    document.addEventListener("click", (e) => {
+      const t = e.target as Element;
+      if (!el.contains(t) || t.closest("a")) el.open = false;
+    });
+    el.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !el.open) return;
+      el.open = false;
+      el.querySelector("summary")?.focus();
+    });
+    el.addEventListener("focusout", (e) => {
+      if (e.relatedTarget && !el.contains(e.relatedTarget as Node)) el.open = false;
+    });
+  }
+</script>

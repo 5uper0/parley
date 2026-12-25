@@ -6,7 +6,7 @@ import Footer from "../components/Footer.astro";
 
 const VERSION = receiptDinner.version;
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
-const STATUS = `Status: alpha ${VERSION}. Scores still show some of each owner's range. Not built for owners who try to cheat.`;
+const STATUS = `Status: early release ${VERSION}. Scores still show some of each owner's range. Not built for owners who try to cheat.`;
 
 const wrap = "mx-auto w-full max-w-[880px] px-6 md:px-10";
 
@@ -29,13 +29,13 @@ const boilerplates = [
     id: "bp-short",
     label: "Short",
     meta: "50 words",
-    text: `Parley is an open-source Python library for decisions between agents of different owners. Each owner's hard limits run as code, so an option over anyone's limit cannot win. Agents send masked verdicts, the least-happy owner is lifted first, and every result leaves a record each owner can check. Alpha ${VERSION}.`,
+    text: `Parley is an open-source Python library for decisions between agents of different owners. Each owner's hard limits run as code, so an option over anyone's limit cannot win. Agents send masked verdicts, the least-happy owner is lifted first, and every result leaves a record each owner can check. Early release ${VERSION}.`,
   },
   {
     id: "bp-medium",
     label: "Medium",
     meta: "100 words",
-    text: `Parley is an open-source Python library. It lets agents that act for different owners agree on one option without anyone handing over their limits. Each owner writes hard limits as code, so an option that crosses any owner's limit cannot win. Each agent returns only a masked verdict: acceptable or not, a soft score, and the reason “ok” or “red-line”. The rule is max-min: the least-happy owner is lifted, not outvoted. Every run writes a SHA-256-hashed record that each owner checks against their own private sheet. Status: alpha ${VERSION}, demo runs scripted, no outside users yet.`,
+    text: `Parley is an open-source Python library. It lets agents that act for different owners agree on one option without anyone handing over their limits. Each owner writes hard limits as code, so an option that crosses any owner's limit cannot win. Each agent returns only a masked verdict: acceptable or not, a soft score, and the reason “ok” or “red-line”. The rule is max-min: the least-happy owner is lifted, not outvoted. Every run writes a SHA-256-hashed record that each owner checks against their own private sheet. Status: early release ${VERSION}, demo runs scripted, no outside users yet.`,
   },
 ];
 
@@ -160,7 +160,7 @@ const jsonLd = JSON.stringify({
 ---
 
 <Layout
-  title="Press kit — Parley"
+  title="Press kit | Parley"
   description="Boilerplate, fact sheet, founder bio, cleared quotes, logos and imagery for anyone writing about Parley, the open-source consensus layer for AI agents with conflicting owners."
   path="/press/"
 >
@@ -174,11 +174,9 @@ const jsonLd = JSON.stringify({
   </a>
 
   <div class="flex min-h-screen flex-col">
-    <div class={wrap}>
-      <Header />
-    </div>
+    <Header />
 
-    <main id="main" class="flex-1 pb-20">
+    <main id="main" class="site-wrap article flex-1">
       <!-- Hero -->
       <section class={wrap}>
         <p class="mb-6 flex items-center gap-2.5 text-sm font-medium whitespace-nowrap text-muted">
