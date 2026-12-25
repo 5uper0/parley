@@ -247,6 +247,15 @@ html {
   color: var(--bg);
 }
 
+.intro .install {
+  width: fit-content;
+  margin-top: 16px;
+}
+.intro .caption {
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+
 /* Home: the dinner run */
 .run {
   min-width: 0;

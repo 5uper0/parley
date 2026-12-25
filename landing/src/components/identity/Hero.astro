@@ -21,14 +21,15 @@ const { headline, sub, install, scope, demoUrl, stepsHref } = Astro.props;
         <a href={demoUrl} class="action" data-hero-cta>Open the demo</a>
         <a href={stepsHref} data-hero-link>Read the 3 steps</a>
       </div>
+      <div class="install" data-install-row>
+        <code data-install>{install}</code>
+        <button type="button" data-copy={install} aria-label="Copy the install command">Copy</button>
+      </div>
+      <p class="caption" data-caption>Early release. No outside users yet.</p>
     </div>
     <div class="min-w-0" data-hero-visual><slot /></div>
   </div>
   <div class="strip">
-    <div class="install" data-install-row>
-      <code data-install>{install}</code>
-      <button type="button" data-copy={install} aria-label="Copy the install command">Copy</button>
-    </div>
     <p data-scope>{scope}</p>
   </div>
 </section>
