@@ -30,8 +30,8 @@ CAPTION = (
     "who try to cheat."
 )
 HOME_CAPTION = (
-    "Early, version {version}, no outside users yet. Scores and yes or no answers reveal part of each "
-    "range, cheating owners are not handled, and privacy needs a separate process per owner."
+    "Early, version {version}, no outside users yet. It picks from a list you give it. "
+    "Scores and yes or no answers reveal part of each range, cheating owners are not handled, and privacy needs a separate process per owner."
 )
 INSTALL = "pip install parley-consensus"
 SAMPLE_LABEL = "Illustration of a recorded sample run."
