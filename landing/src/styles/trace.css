@@ -757,3 +757,7 @@ html {
     flex-wrap: wrap;
   }
 }
+/* Taller hit area for the closing links home; inline padding moves no layout. */
+.article p > a[href="/"] {
+  padding-block: 12px;
+}
