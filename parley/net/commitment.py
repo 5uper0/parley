@@ -155,10 +155,15 @@ class Signer:
         self._dir = Path(state_dir or Path.home() / ".parley" / "signer").absolute()
 
     def send(self, t: CommitmentTranscript, action: str, terms: dict) -> None:
-        """Append a signed offer or accept, or raise `CommitmentRefused` and sign nothing."""
+        """Append a signed offer or accept, or raise `CommitmentRefused` and sign nothing.
+
+        Refuses once the record shows a signed head. A relay that strips heads can still get a
+        message signed, and that record never verifies."""
         terms = copy.deepcopy(terms)  # what is checked is what gets signed
         with self._exclusive():
             state = self._check(t)
+            if t.heads:  # a new message would void a signed head, and its signer cannot sign again
+                raise CommitmentRefused("the record is closed")
             try:
                 state.apply(t.grants, self.owner, action, terms)
             except InvalidCommitment:

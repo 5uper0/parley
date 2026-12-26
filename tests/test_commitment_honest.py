@@ -248,3 +248,16 @@ def test_close_on_a_record_without_heads_is_a_refusal():
     t.heads = None
     with pytest.raises(CommitmentRefused):
         ana.close(t)
+
+
+def test_no_message_after_the_other_side_closed():
+    """A later message would void the head already signed, and that signer cannot sign another."""
+    t, _, ana, bob = room()
+    ana.send(t, "offer", terms(90))
+    ana.close(t)
+    t = relay(t)
+    before = t.to_dict()
+    with pytest.raises(CommitmentRefused, match="closed"):
+        bob.send(t, "accept", terms(90))
+    assert t.to_dict() == before
+    bob.close(t)  # closing stays possible: the record ends on the unaccepted offer
