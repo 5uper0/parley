@@ -159,6 +159,8 @@ class Signer:
         terms = copy.deepcopy(terms)  # what is checked is what gets signed
         with self._exclusive():
             state = self._check(t)
+            if t.heads:  # a new message would void a signed head, and its signer cannot sign again
+                raise CommitmentRefused("the record is closed")
             try:
                 state.apply(t.grants, self.owner, action, terms)
             except InvalidCommitment:
