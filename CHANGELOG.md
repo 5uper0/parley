@@ -25,6 +25,9 @@ omitted.
 - `verify_outcome` returns `False` for an owner that is not a string or an `acceptable` that is not
   a boolean.
 
+- `Transcript.from_dict` and `PartySpec.from_dict` raise `ValueError` for an owner that is not a
+  string.
+
 ### Security
 - `RemoteAgent` refuses HTTP redirects (any 3xx raises `HTTPError`), so a bot can no longer move
   the bearer token to another host. A bot behind a redirect must be given its final URL.

@@ -179,6 +179,8 @@ class PartySpec:
 
     @classmethod
     def from_dict(cls, d: dict) -> "PartySpec":
+        if not isinstance(d["owner"], str):
+            raise ValueError("party owner must be a string")
         return cls(owner=d["owner"],
                    hard=[Constraint.from_dict(c) for c in d.get("hard", [])],
                    utility=[UtilityTerm.from_dict(t) for t in d.get("utility", [])])
