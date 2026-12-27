@@ -138,7 +138,10 @@ def manual_position(ask, say, owner: str, options: list) -> PartySpec:
             parsed = json.loads(value)
         except json.JSONDecodeError:
             parsed = value
-        hard.append(Constraint(attr=attr, op=op, value=parsed))
+        try:
+            hard.append(Constraint.from_dict({"attr": attr, "op": op, "value": parsed}))
+        except ValueError as exc:
+            say(f"  rejected: {exc}")
 
     say()
     say("PREFERENCES. These only rank the options that already clear everyone's red lines.")
@@ -157,7 +160,7 @@ def manual_position(ask, say, owner: str, options: list) -> PartySpec:
         except json.JSONDecodeError:
             value = want
         try:
-            utility.append(UtilityTerm(attr=attr, weight=float(weight), prefer=value))
+            utility.append(UtilityTerm.from_dict({"attr": attr, "weight": float(weight), "prefer": value}))
         except Exception as exc:
             say(f"  rejected: {exc}")
 
