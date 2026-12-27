@@ -103,13 +103,19 @@ export async function rosterHash(owners) {
 
 /** Join-screen check: the room the relay describes must be the one the link and the page describe. */
 export async function checkRoom(status, linkRosterHash, pageOptions) {
-  return (await rosterHash(status.owners)) === linkRosterHash && canonicalJson(status.options) === canonicalJson(pageOptions);
+  try {
+    return (await rosterHash(status.owners)) === linkRosterHash && canonicalJson(status.options) === canonicalJson(pageOptions);
+  } catch { return false; } // the engine refuses to encode what Python would refuse
 }
 
 /** Do not trust the relay: re-derive everything a person can check from the record itself.
  *  `sent` (optional) is what this device submitted; with it, the record must carry exactly that. */
 export async function verifyResult(result, sent, expected) {
   if (!expected?.options || !expected?.rosterHash) throw new Error("verifyResult needs the page's options and the link's roster hash");
+  try { return await checkRecord(result, sent, expected); } catch { return { ok: false, why: "record" }; }
+}
+
+async function checkRecord(result, sent, expected) {
   const bad = (why) => ({ ok: false, why });
   let rec;
   try { rec = JSON.parse(result.transcript_json); } catch { return bad("record"); }
