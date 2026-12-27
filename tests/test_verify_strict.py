@@ -11,7 +11,7 @@ from parley.preferences import HardConstraint, PreferenceSheet
 
 
 def test_verify_outcome_tells_one_from_true():
-    ana = Agent("Ana", PreferenceSheet(hard=[HardConstraint("reviewed", lambda o: o["reviewed"] is True)]))
+    ana = Agent("Ana", PreferenceSheet("Ana", hard=[HardConstraint("reviewed", lambda o: o["reviewed"] is True)]))
     result = run_consensus([ana], [{"reviewed": 1}, {"reviewed": True}])
     assert verify_outcome(result.transcript) is True
     result.transcript.result["decision"] = {"reviewed": 1}
