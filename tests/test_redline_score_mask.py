@@ -10,6 +10,7 @@ before the change must keep verifying, so an old-format transcript is kept as a 
 import json
 import pathlib
 import random
+from math import fsum
 
 import pytest
 
@@ -54,7 +55,7 @@ def _reference_decision(sheets, options):
         evs = [s.evaluate(option) for s in sheets]
         if all(e.feasible for e in evs):
             scores = [e.score for e in evs]
-            feasible.append((option, min(scores), sum(scores)))
+            feasible.append((option, min(scores), fsum(scores)))
     if not feasible:
         return "deadlock", None
     return "agreed", max(feasible, key=lambda x: (x[1], x[2]))[0]

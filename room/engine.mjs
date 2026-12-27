@@ -149,13 +149,42 @@ export function verdictFor(party, option) {
            reason: ev.feasible ? "ok" : "red-line" };
 }
 
+/** Python math.fsum: the exact sum, rounded once. Naive addition would let order pick a tie winner. */
+export function fsum(xs) {
+  const parts = []; // non-overlapping partials, smallest first (Shewchuk)
+  for (let x of xs) {
+    let n = 0;
+    for (let y of parts) {
+      if (Math.abs(x) < Math.abs(y)) [x, y] = [y, x];
+      const hi = x + y, lo = y - (hi - x);
+      if (lo) parts[n++] = lo;
+      x = hi;
+    }
+    parts.length = n;
+    parts.push(x);
+  }
+  let hi = parts.pop() ?? 0, lo = 0;
+  while (parts.length && !lo) {
+    const x = hi, y = parts.pop();
+    hi = x + y;
+    lo = y - (hi - x);
+  }
+  // half-way case: the partials below decide the direction
+  const next = parts.at(-1);
+  if (lo && next && (lo < 0) === (next < 0)) {
+    const y = lo * 2, x = hi + y;
+    if (y === x - hi) hi = x;
+  }
+  return hi;
+}
+
 /** Max-min over verdicts feasible for everyone; honest deadlock if none. */
 export function chooseFromEntries(entries) {
   let best = null;
   for (const e of entries) {
     if (e.verdicts.length && e.verdicts.every((v) => v.acceptable)) {
       const floor = Math.min(...e.verdicts.map((v) => v.score));
-      const total = e.verdicts.reduce((s, v) => s + v.score, 0);
+      const total = fsum(e.verdicts.map((v) => v.score));
       if (best === null || floor > best.floor || (floor === best.floor && total > best.total)) {
         best = { option: e.option, floor, total };
       }

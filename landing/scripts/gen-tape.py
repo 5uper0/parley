@@ -13,6 +13,7 @@ taken right after that round's `record()`; the closing one is the hash after
 """
 import argparse
 import sys
+from math import fsum
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -105,7 +106,7 @@ def leader_so_far(entries) -> Any:
     for e in entries:
         vs = e["verdicts"]
         if vs and all(v["acceptable"] for v in vs):
-            feasible.append((e["option"], min(v["score"] for v in vs), sum(v["score"] for v in vs)))
+            feasible.append((e["option"], min(v["score"] for v in vs), fsum(v["score"] for v in vs)))
     if not feasible:
         return None
     return max(feasible, key=lambda x: (x[1], x[2]))[0]

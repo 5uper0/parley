@@ -82,10 +82,23 @@ HEIRS = {
 }
 
 
+# Same floor, same exact welfare total: naive addition gives 0.6 for "first" and
+# 0.6000000000000001 for "second", compensated addition ties them and "first" must win.
+TIE = {
+    "title": "edge: welfare tie does not depend on float summation order",
+    "options": [{"id": "first", "a": 3, "b": 2, "c": 1}, {"id": "second", "a": 1, "b": 2, "c": 3}],
+    "parties": [
+        {"owner": owner, "hard": [],
+         "utility": [{"attr": attr, "direction": "higher", "lo": 0, "hi": 10}]}
+        for owner, attr in (("P", "a"), ("Q", "b"), ("R", "c"))
+    ],
+}
+
+
 def recipe_sources() -> list:
     sources = [(os.path.basename(p), json.load(open(p, encoding="utf-8")))
                for p in sorted(glob.glob(os.path.join(ROOT, "examples", "demo", "recipe_*.json")))]
-    return sources + [("edge", EDGE), ("deadlock", DEADLOCK), ("nested", NESTED), ("heirs", HEIRS)]
+    return sources + [("edge", EDGE), ("deadlock", DEADLOCK), ("nested", NESTED), ("heirs", HEIRS), ("tie", TIE)]
 
 
 def stored_sources() -> list:
