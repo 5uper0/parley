@@ -88,7 +88,10 @@ function strictEq(a, b) {
 
 const get = (option, attr) => (Object.hasOwn(option, attr) ? option[attr] : MISSING);
 
+const OPS = ["==", "!=", "<", "<=", ">", ">=", "in", "not_in"];
+
 export function checkConstraint(c, option) {
+  if (!OPS.includes(c.op)) throw new Error(`unknown operator: ${c.op}`);
   const val = get(option, c.attr);
   if (val === MISSING) return false;
   switch (c.op) {
@@ -123,6 +126,10 @@ function toFloat(val) {
 function termScore(t, option) {
   const val = get(option, t.attr);
   const weight = t.weight ?? 1.0;
+  if (!(weight >= 0 && weight < Infinity)) throw new Error("weight must be a finite number, 0 or more");
+  if (t.direction != null && t.direction !== "higher" && t.direction !== "lower") {
+    throw new Error("direction must be 'higher' or 'lower'");
+  }
   if (t.prefer !== undefined && t.prefer !== null) {
     return [val !== MISSING && looseEq(val, t.prefer) ? weight : 0, weight];
   }

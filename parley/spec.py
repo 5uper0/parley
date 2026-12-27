@@ -14,6 +14,15 @@ from .consensus import run_consensus
 from .preferences import HardConstraint, PreferenceSheet
 
 _MISSING = object()
+_OPS = ("==", "!=", "<", "<=", ">", ">=", "in", "not_in")
+
+
+def _has_non_finite(x: Any) -> bool:
+    if isinstance(x, dict):
+        x = list(x.values())
+    if isinstance(x, (list, tuple)):
+        return any(_has_non_finite(v) for v in x)
+    return isinstance(x, float) and not math.isfinite(x)
 
 
 def _same_kind(a: Any, b: Any) -> bool:
@@ -93,6 +102,11 @@ class Constraint:
     @classmethod
     def from_dict(cls, d: dict) -> "Constraint":
         op, value = d["op"], d["value"]
+        if op not in _OPS:
+            raise ValueError(f"unknown operator: {op!r}")
+        if _has_non_finite(value):
+            # `x != NaN` is true for every x: the red line would reject nothing
+            raise ValueError(f"operator {op!r} needs a finite value")
         if op in ("in", "not_in") and not isinstance(value, list):
             raise ValueError(f"operator {op!r} needs a list value")
         if op in ("<", "<=", ">", ">=") and not _is_number(value):
@@ -143,8 +157,10 @@ class UtilityTerm:
     @classmethod
     def from_dict(cls, d: dict) -> "UtilityTerm":
         weight = d.get("weight", 1.0)
-        if not isinstance(weight, (int, float)):
-            raise ValueError(f"attribute {d['attr']!r}: weight must be a number")
+        if not isinstance(weight, (int, float)) or not 0 <= weight < math.inf:
+            raise ValueError(f"attribute {d['attr']!r}: weight must be a finite number, 0 or more")
+        if d.get("direction") not in (None, "higher", "lower"):
+            raise ValueError(f"attribute {d['attr']!r}: direction must be 'higher' or 'lower'")
         return cls(attr=d["attr"], weight=weight, prefer=d.get("prefer"),
                    direction=d.get("direction"), lo=d.get("lo"), hi=d.get("hi"))
 

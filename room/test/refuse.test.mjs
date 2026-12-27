@@ -51,3 +51,11 @@ test("lo/hi as lists, or a span that overflows, get no score", () => {
     assert.throws(() => evaluate(sheet, { n: 6 }), JSON.stringify([lo, hi]));
   }
 });
+
+test("a direction, weight or operator Python refuses at load is refused", () => {
+  for (const bad of [{ direction: "down" }, { direction: "" }, { weight: -1 }]) {
+    const sheet = { owner: "a", utility: [{ attr: "n", direction: "higher", lo: 0, hi: 1, ...bad }] };
+    assert.throws(() => evaluate(sheet, { n: 1 }), JSON.stringify(bad));
+  }
+  assert.throws(() => evaluate({ owner: "a", hard: [{ attr: "absent", op: "=<", value: 1 }] }, { n: 1 }));
+});
