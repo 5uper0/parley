@@ -28,6 +28,9 @@ omitted.
 - `Transcript.from_dict` and `PartySpec.from_dict` raise `ValueError` for an owner that is not a
   string.
 
+- `run_consensus` raises `ValueError` when an agent returns a non-boolean `acceptable` or a score
+  outside 0..1. Before, a string such as `"no"` counted as a yes.
+
 ### Security
 - `RemoteAgent` refuses HTTP redirects (any 3xx raises `HTTPError`), so a bot can no longer move
   the bearer token to another host. A bot behind a redirect must be given its final URL.
