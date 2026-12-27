@@ -24,7 +24,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Callable, Optional, Sequence, Set, Tuple
 
 from .preferences import PreferenceSheet
-from .transcript import Transcript, canonical_json
+from .transcript import Transcript, canonical_json, same_json
 
 Signer = Callable[[bytes], Tuple[str, str]]  # canonical payload -> (sig_hex, pubkey_hex)
 Verifier = Callable[["Acceptance"], bool]
@@ -124,7 +124,7 @@ def agreement(transcript: Transcript, acceptances: Sequence[Acceptance],
     seen = set()
     for a in acceptances:
         if (a.owner not in owners or not a.accepted
-                or a.transcript_hash != expected_hash or a.decision != decision):
+                or a.transcript_hash != expected_hash or not same_json(a.decision, decision)):
             return False
         if verifier is not None and not verifier(a):
             return False

@@ -330,3 +330,11 @@ def test_transcript_with_the_reserved_tuple_tag_key_fails_closed_without_a_trace
     assert "Traceback" not in proc.stderr
     assert "Result: FAILED" in proc.stdout
     assert "transcript cannot be hashed" in proc.stdout
+
+
+@pytest.mark.parametrize("where", ["receipt", "acceptance"])
+def test_one_is_not_true_in_the_announced_decision(where):
+    data = _receipt()
+    target = data if where == "receipt" else _owner(data, "Ana")
+    target["decision"] = {**target["decision"], "reviewed": 1}
+    assert vr.verify(data)["ok"] is False

@@ -46,6 +46,15 @@ def canonical_json(obj: Any) -> str:
     return json.dumps(_tag_tuples(obj), sort_keys=True, ensure_ascii=False)
 
 
+def same_json(a: Any, b: Any) -> bool:
+    """Equal as hashed. Not `==`, where 1 == True although only one of them may have passed every
+    red line. A value that cannot be encoded equals nothing."""
+    try:
+        return canonical_json(a) == canonical_json(b)
+    except (TypeError, ValueError, RecursionError):
+        return False
+
+
 class Transcript:
     def __init__(self):
         self.entries = []              # [{"option":..., "verdicts":[{owner,acceptable,score,reason}]}]
