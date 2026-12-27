@@ -58,6 +58,10 @@ def run_consensus(
     return ConsensusResult("agreed", decision, transcript)
 
 
+def _is_score(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x <= 1
+
+
 def verify_outcome(transcript: Transcript, *,
                    expected_owners: Optional[Iterable[str]] = None) -> bool:
     """Recompute the max-min outcome from the transcript's recorded verdicts and check it matches
@@ -82,6 +86,8 @@ def verify_outcome(transcript: Transcript, *,
         verdicts = entry["verdicts"]
         owners = sorted(v["owner"] for v in verdicts)
         if len(set(owners)) != len(owners) or (roster is not None and owners != roster):
+            return False
+        if not all(_is_score(v["score"]) for v in verdicts):
             return False
         roster = owners
         if verdicts and all(v["acceptable"] for v in verdicts):

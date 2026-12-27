@@ -3,6 +3,8 @@
 import functools
 import operator
 
+import pytest
+
 import parley.consensus
 from parley.agent import Verdict
 from parley.consensus import run_consensus, verify_outcome
@@ -25,3 +27,11 @@ def test_equal_exact_totals_tie_and_the_first_option_wins(monkeypatch):
     result = run_consensus([_Party(i) for i in range(3)], ["first", "second"])
     assert result.decision == "first"
     assert verify_outcome(result.transcript)
+
+
+@pytest.mark.parametrize("bad", [1e308, float("inf"), float("-inf"), float("nan"), 1.5, -0.1, True, "1"])
+def test_verify_outcome_rejects_a_record_with_an_out_of_range_score(bad):
+    transcript = run_consensus([_Party(i) for i in range(3)], ["first"]).transcript
+    for verdict in transcript.entries[0]["verdicts"][:2]:
+        verdict["score"] = bad
+    assert verify_outcome(transcript) is False

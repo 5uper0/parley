@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import tempfile
+from math import fsum
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -105,7 +106,7 @@ def pick_facts(entries: Rows, decision: Dict[str, object]) -> Dict[str, object]:
     won = next(e for e in feasible if e["option"] == decision)
     lost = next(e for e in feasible if e["option"] != decision)
     floor = lambda e: min(v["score"] for v in e["verdicts"])
-    total = lambda e: sum(v["score"] for v in e["verdicts"])
+    total = lambda e: fsum(v["score"] for v in e["verdicts"])
     if floor(won) != floor(lost):
         raise SystemExit("the picked option and the runner-up no longer tie for the least-happy owner; the hero rule line is wrong")
     if not total(won) > total(lost):
