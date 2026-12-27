@@ -97,6 +97,8 @@ class Transcript:
                 if not isinstance(v, dict) or keys not in (_VERDICT_KEYS, _VERDICT_KEYS | _BOUND_KEYS):
                     raise ValueError(f"entry {i} verdict {j} must carry exactly {sorted(_VERDICT_KEYS)}"
                                      f" (plus session and nonce together when run-bound)")
+                if not isinstance(v["owner"], str):
+                    raise ValueError(f"entry {i} verdict {j}: owner must be a string")
                 if keys > _VERDICT_KEYS and not all(
                         isinstance(v[k], str) and v[k] for k in _BOUND_KEYS):
                     raise ValueError(f"entry {i} verdict {j}: session and nonce must be non-empty strings")
