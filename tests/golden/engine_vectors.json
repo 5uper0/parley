@@ -4629,6 +4629,132 @@
      }
     ]
    }
+  },
+  {
+   "name": "tie",
+   "spec": {
+    "title": "edge: welfare tie does not depend on float summation order",
+    "options": [
+     {
+      "id": "first",
+      "a": 3,
+      "b": 2,
+      "c": 1
+     },
+     {
+      "id": "second",
+      "a": 1,
+      "b": 2,
+      "c": 3
+     }
+    ],
+    "parties": [
+     {
+      "owner": "P",
+      "hard": [],
+      "utility": [
+       {
+        "attr": "a",
+        "direction": "higher",
+        "lo": 0,
+        "hi": 10
+       }
+      ]
+     },
+     {
+      "owner": "Q",
+      "hard": [],
+      "utility": [
+       {
+        "attr": "b",
+        "direction": "higher",
+        "lo": 0,
+        "hi": 10
+       }
+      ]
+     },
+     {
+      "owner": "R",
+      "hard": [],
+      "utility": [
+       {
+        "attr": "c",
+        "direction": "higher",
+        "lo": 0,
+        "hi": 10
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "status": "agreed",
+    "decision": {
+     "id": "first",
+     "a": 3,
+     "b": 2,
+     "c": 1
+    },
+    "transcript_hash": "fe7d7f8b79721634dc3d5d297d49fd6b5f5e16052a1dde16ad5936254e30c855",
+    "entries": [
+     {
+      "option": {
+       "id": "first",
+       "a": 3,
+       "b": 2,
+       "c": 1
+      },
+      "verdicts": [
+       {
+        "owner": "P",
+        "acceptable": true,
+        "score": 0.3,
+        "reason": "ok"
+       },
+       {
+        "owner": "Q",
+        "acceptable": true,
+        "score": 0.2,
+        "reason": "ok"
+       },
+       {
+        "owner": "R",
+        "acceptable": true,
+        "score": 0.1,
+        "reason": "ok"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "second",
+       "a": 1,
+       "b": 2,
+       "c": 3
+      },
+      "verdicts": [
+       {
+        "owner": "P",
+        "acceptable": true,
+        "score": 0.1,
+        "reason": "ok"
+       },
+       {
+        "owner": "Q",
+        "acceptable": true,
+        "score": 0.2,
+        "reason": "ok"
+       },
+       {
+        "owner": "R",
+        "acceptable": true,
+        "score": 0.3,
+        "reason": "ok"
+       }
+      ]
+     }
+    ]
+   }
   }
  ]
 }

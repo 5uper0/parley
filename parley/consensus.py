@@ -6,6 +6,7 @@ rule — maximise the least-happy agent's soft score (a Rawlsian / max-min socia
 not a majority vote), tie-broken by total welfare. No feasible option => honest deadlock.
 """
 from dataclasses import dataclass
+from math import fsum
 from typing import Any, Iterable, List, Optional, Protocol, Sequence, Tuple
 
 from .agent import Verdict
@@ -43,7 +44,7 @@ def run_consensus(
         transcript.record(option, verdicts)
         if verdicts and all(v.acceptable for v in verdicts):
             floor = min(v.score for v in verdicts)
-            total = sum(v.score for v in verdicts)
+            total = fsum(v.score for v in verdicts)
             feasible.append((option, floor, total))
 
     if not feasible:
@@ -85,7 +86,7 @@ def verify_outcome(transcript: Transcript, *,
         roster = owners
         if verdicts and all(v["acceptable"] for v in verdicts):
             floor = min(v["score"] for v in verdicts)
-            total = sum(v["score"] for v in verdicts)
+            total = fsum(v["score"] for v in verdicts)
             feasible.append((entry["option"], floor, total))
     result = transcript.result or {}
     if not feasible:
