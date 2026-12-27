@@ -110,12 +110,13 @@ export function checkConstraint(c, option) {
 
 // Python float() on a finite number: no 0x/0b/0o, underscores only between digits.
 const DIGITS = String.raw`\d(?:_?\d)*`;
-const PY_FLOAT = new RegExp(String.raw`^\s*[+-]?(?:${DIGITS}(?:\.(?:${DIGITS})?)?|\.${DIGITS})(?:[eE][+-]?${DIGITS})?\s*$`);
+const PY_FLOAT = new RegExp(String.raw`^[\t-\r ]*[+-]?(?:${DIGITS}(?:\.(?:${DIGITS})?)?|\.${DIGITS})(?:[eE][+-]?${DIGITS})?[\t-\r ]*$`);
 
 function toFloat(val) {
-  if (typeof val === "boolean") return val ? 1 : 0;
-  if (typeof val === "number") return val;
-  if (typeof val === "string" && PY_FLOAT.test(val)) return Number(val.replaceAll("_", ""));
+  let x = NaN;
+  if (typeof val === "boolean" || typeof val === "number") x = Number(val);
+  else if (typeof val === "string" && PY_FLOAT.test(val)) x = Number(val.replaceAll("_", ""));
+  if (Number.isFinite(x)) return x;
   throw new Error("could not convert value to float");
 }
 
@@ -126,6 +127,7 @@ function termScore(t, option) {
     return [val !== MISSING && looseEq(val, t.prefer) ? weight : 0, weight];
   }
   if (t.direction && val !== MISSING && t.lo != null && t.hi != null) {
+    if (typeof t.lo === "string" || typeof t.hi === "string") throw new Error("lo and hi must be numbers");
     const span = t.hi - t.lo;
     let norm = span === 0 ? 0 : (toFloat(val) - t.lo) / span;
     norm = Math.max(0, Math.min(1, norm));
