@@ -1,9 +1,11 @@
 """R9 (security review 2026-11-05): strict red-line comparisons and spec validation."""
+import json
 import math
+from pathlib import Path
 
 import pytest
 
-from parley.spec import Constraint, DecisionSpec, UtilityTerm
+from parley.spec import Constraint, DecisionSpec, PartySpec, UtilityTerm
 
 
 def test_equality_does_not_conflate_bool_and_int():
@@ -69,3 +71,9 @@ def test_a_red_line_that_cannot_hold_is_refused_at_load(item):
 def test_a_preference_that_would_invert_or_poison_the_score_is_refused(extra):
     with pytest.raises(ValueError):
         UtilityTerm.from_dict({"attr": "x", "lo": 0, "hi": 1, **extra})
+
+
+@pytest.mark.parametrize("party", json.loads((Path(__file__).parent / "vectors" / "refused_parties.json").read_text()))
+def test_refused_party(party):  # the Room JS engine reads the same file
+    with pytest.raises((ValueError, KeyError)):
+        PartySpec.from_dict(party)

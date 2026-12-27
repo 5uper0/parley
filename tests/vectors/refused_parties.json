@@ -1,0 +1,19 @@
+[
+  {"owner": "a", "hards": []},
+  {"owner": "a", "hard": {}},
+  {"owner": "a", "hard": ""},
+  {"owner": "a", "hard": null},
+  {"owner": "a", "hard": [{"attr": "n", "op": "!=", "value": 1e999}]},
+  {"owner": "a", "hard": [{"attr": "n", "op": "not_in", "value": [1, [1e999]]}]},
+  {"owner": "a", "hard": [{"attr": "n", "op": "<", "value": "5"}]},
+  {"owner": "a", "hard": [{"attr": "n", "op": "in", "value": "abc"}]},
+  {"owner": "a", "hard": [{"attr": "n", "op": "==", "value": 9}, {"attr": "n", "op": "=<", "value": 1}]},
+  {"owner": "a", "utility": [{"attr": "n", "direction": "down", "lo": 0, "hi": 1}]},
+  {"owner": "a", "utility": [{"attr": "n", "direction": "", "lo": 0, "hi": 1}]},
+  {"owner": "a", "utility": [{"attr": "n", "direction": "higher", "lo": 10, "hi": 0}]},
+  {"owner": "a", "utility": [{"attr": "n", "direction": "higher"}]},
+  {"owner": "a", "utility": [{"attr": "n", "prefer": 1e999}]},
+  {"owner": "a", "utility": [{"attr": "n", "weight": -1, "prefer": 1}]},
+  {"owner": "a", "utility": [{"attr": "n", "weight": "1", "prefer": 1}]},
+  {"owner": "a", "utility": [{"attr": "n", "weight": null, "prefer": 1}]}
+]

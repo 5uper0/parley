@@ -1,6 +1,7 @@
 // What Python refuses (or would hash differently), the JS engine must refuse, not answer.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { canonicalJson, evaluate, sha256Hex } from "../engine.mjs";
 import { checkRoom, rosterHash, verifyResult } from "../web/client.mjs";
 import { createRoom, RelayError } from "../relay/core.mjs";
@@ -52,10 +53,8 @@ test("lo/hi as lists, or a span that overflows, get no score", () => {
   }
 });
 
-test("a direction, weight or operator Python refuses at load is refused", () => {
-  for (const bad of [{ direction: "down" }, { direction: "" }, { weight: -1 }]) {
-    const sheet = { owner: "a", utility: [{ attr: "n", direction: "higher", lo: 0, hi: 1, ...bad }] };
-    assert.throws(() => evaluate(sheet, { n: 1 }), JSON.stringify(bad));
+test("every party Python refuses at load is refused (shared vectors)", () => {
+  for (const sheet of JSON.parse(readFileSync(new URL("../../tests/vectors/refused_parties.json", import.meta.url)))) {
+    assert.throws(() => evaluate(sheet, { n: 1 }), JSON.stringify(sheet));
   }
-  assert.throws(() => evaluate({ owner: "a", hard: [{ attr: "absent", op: "=<", value: 1 }] }, { n: 1 }));
 });

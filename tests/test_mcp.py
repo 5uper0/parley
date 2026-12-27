@@ -416,7 +416,8 @@ def test_decide_names_the_option_and_attribute_of_a_non_number(value, lo):
     result = replies[-1]["result"]
     assert result["isError"] is True
     text = result["content"][0]["text"]
-    assert "'a'" in text and "'cost'" in text
+    assert "'cost'" in text
+    assert lo == "0" or "'a'" in text  # a bad lo is refused at load, before any option
 
 
 @pytest.mark.parametrize("value, weight", [("nan", 1), (10**400, 1), (5, "2"), (5, None)])

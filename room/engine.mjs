@@ -90,8 +90,37 @@ const get = (option, attr) => (Object.hasOwn(option, attr) ? option[attr] : MISS
 
 const OPS = ["==", "!=", "<", "<=", ">", ">=", "in", "not_in"];
 
+const hasNonFinite = (x) => typeof x === "number" ? !Number.isFinite(x)
+  : x !== null && typeof x === "object" && Object.values(x).some(hasNonFinite);
+const isFiniteNumber = (x) => typeof x === "number" && Number.isFinite(x);
+
+/** What PartySpec.from_dict refuses, checked for the whole sheet before any option is judged. */
+function validateParty(party) {
+  const unknown = Object.keys(party).filter((k) => !["owner", "hard", "utility"].includes(k));
+  if (unknown.length) throw new Error(`unknown party keys: ${unknown}`);
+  const { hard = [], utility = [] } = party;
+  if (!Array.isArray(hard) || !Array.isArray(utility)) throw new Error("hard and utility must be lists");
+  for (const c of hard) {
+    if (!OPS.includes(c.op)) throw new Error(`unknown operator: ${c.op}`);
+    if (c.value === undefined || hasNonFinite(c.value)) throw new Error(`${c.op} needs a finite value`);
+    if ((c.op === "in" || c.op === "not_in") && !Array.isArray(c.value)) throw new Error(`${c.op} needs a list`);
+    if (["<", "<=", ">", ">="].includes(c.op) && !isFiniteNumber(c.value)) throw new Error(`${c.op} needs a number`);
+  }
+  for (const t of utility) {
+    const weight = t.weight === undefined ? 1 : t.weight;
+    if (!(isFiniteNumber(weight) && weight >= 0)) throw new Error("weight must be a finite number, 0 or more");
+    if (t.direction != null && t.direction !== "higher" && t.direction !== "lower") {
+      throw new Error("direction must be 'higher' or 'lower'");
+    }
+    if (hasNonFinite(t.prefer)) throw new Error("prefer must be finite");
+    if (t.prefer == null && t.direction != null
+        && !(isFiniteNumber(t.lo) && isFiniteNumber(t.hi) && t.lo <= t.hi && Number.isFinite(t.hi - t.lo))) {
+      throw new Error("lo and hi must be numbers, lo not above hi");
+    }
+  }
+}
+
 export function checkConstraint(c, option) {
-  if (!OPS.includes(c.op)) throw new Error(`unknown operator: ${c.op}`);
   const val = get(option, c.attr);
   if (val === MISSING) return false;
   switch (c.op) {
@@ -126,18 +155,11 @@ function toFloat(val) {
 function termScore(t, option) {
   const val = get(option, t.attr);
   const weight = t.weight ?? 1.0;
-  if (!(weight >= 0 && weight < Infinity)) throw new Error("weight must be a finite number, 0 or more");
-  if (t.direction != null && t.direction !== "higher" && t.direction !== "lower") {
-    throw new Error("direction must be 'higher' or 'lower'");
-  }
   if (t.prefer !== undefined && t.prefer !== null) {
     return [val !== MISSING && looseEq(val, t.prefer) ? weight : 0, weight];
   }
-  if (t.direction && val !== MISSING && t.lo != null && t.hi != null) {
+  if (t.direction && val !== MISSING) {
     const span = t.hi - t.lo;
-    if (![t.lo, t.hi].every((v) => typeof v === "number" || typeof v === "boolean") || !Number.isFinite(span)) {
-      throw new Error("lo and hi must be numbers");
-    }
     let norm = span === 0 ? 0 : (toFloat(val) - t.lo) / span;
     norm = Math.max(0, Math.min(1, norm));
     if (t.direction === "lower") norm = 1 - norm;
@@ -148,6 +170,7 @@ function termScore(t, option) {
 
 /** One party's private sheet applied to one option -> {feasible, score}. Never leaves the device. */
 export function evaluate(party, option) {
+  validateParty(party);
   const feasible = (party.hard || []).every((c) => checkConstraint(c, option));
   const terms = party.utility || [];
   let score = 0.5;

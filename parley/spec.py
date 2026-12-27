@@ -54,7 +54,7 @@ def validate_options(options: list) -> None:
                     raise ValueError(f"duplicate option id: {opt['id']!r}")
                 seen.add(opt["id"])
             for key, val in opt.items():
-                if isinstance(val, float) and not math.isfinite(val):
+                if _has_non_finite(val):
                     raise ValueError(f"non-finite number in option {opt.get('id')!r}, attribute {key!r}")
 
 
@@ -157,10 +157,17 @@ class UtilityTerm:
     @classmethod
     def from_dict(cls, d: dict) -> "UtilityTerm":
         weight = d.get("weight", 1.0)
-        if not isinstance(weight, (int, float)) or not 0 <= weight < math.inf:
+        if not _is_number(weight) or not 0 <= weight < math.inf:
             raise ValueError(f"attribute {d['attr']!r}: weight must be a finite number, 0 or more")
         if d.get("direction") not in (None, "higher", "lower"):
             raise ValueError(f"attribute {d['attr']!r}: direction must be 'higher' or 'lower'")
+        if _has_non_finite(d.get("prefer")):
+            raise ValueError(f"attribute {d['attr']!r}: prefer must be finite")
+        if d.get("prefer") is None and d.get("direction") is not None:
+            lo, hi = d.get("lo"), d.get("hi")
+            # lo above hi turns "higher" into "lower"
+            if not (_is_number(lo) and _is_number(hi) and lo <= hi and math.isfinite(hi - lo)):
+                raise ValueError(f"attribute {d['attr']!r}: lo and hi must be numbers, lo not above hi")
         return cls(attr=d["attr"], weight=weight, prefer=d.get("prefer"),
                    direction=d.get("direction"), lo=d.get("lo"), hi=d.get("hi"))
 
@@ -197,6 +204,11 @@ class PartySpec:
     def from_dict(cls, d: dict) -> "PartySpec":
         if not isinstance(d["owner"], str):
             raise ValueError("party owner must be a string")
+        unknown = set(d) - {"owner", "hard", "utility"}
+        if unknown:  # "hards": [...] would load as a party with no red lines
+            raise ValueError(f"party {d['owner']!r}: unknown keys {sorted(unknown)}")
+        if not all(isinstance(d.get(k, []), list) for k in ("hard", "utility")):
+            raise ValueError(f"party {d['owner']!r}: hard and utility must be lists")
         return cls(owner=d["owner"],
                    hard=[Constraint.from_dict(c) for c in d.get("hard", [])],
                    utility=[UtilityTerm.from_dict(t) for t in d.get("utility", [])])

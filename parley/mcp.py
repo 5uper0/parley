@@ -113,7 +113,8 @@ _PARTY_SCHEMA = {
 _SPEC_SCHEMA = {
     "type": "object",
     "description": "A DecisionSpec: the shared options plus every party's position, the same "
-                   "JSON as examples/demo/recipe_*.json. Extra keys are ignored.",
+                   "JSON as examples/demo/recipe_*.json. Extra top-level keys are ignored; "
+                   "unknown party keys are refused.",
     "properties": {
         "title": {"type": "string"},
         "options": {
