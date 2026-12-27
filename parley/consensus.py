@@ -84,6 +84,8 @@ def verify_outcome(transcript: Transcript, *,
     roster = None if expected_owners is None else sorted(expected_owners)
     for entry in transcript.entries:
         verdicts = entry["verdicts"]
+        if not all(isinstance(v["owner"], str) and isinstance(v["acceptable"], bool) for v in verdicts):
+            return False
         owners = sorted(v["owner"] for v in verdicts)
         if len(set(owners)) != len(owners) or (roster is not None and owners != roster):
             return False

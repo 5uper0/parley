@@ -22,6 +22,8 @@ omitted.
   page pick the same option. A record finalized under naive addition (Python 3.11 or earlier, or
   an older Room page) whose winner differs for this reason no longer passes `verify_outcome`.
 - `verify_outcome` returns `False` for a record holding a score outside 0..1 or not a number.
+- `verify_outcome` returns `False` for an owner that is not a string or an `acceptable` that is not
+  a boolean.
 
 ### Security
 - `RemoteAgent` refuses HTTP redirects (any 3xx raises `HTTPError`), so a bot can no longer move
