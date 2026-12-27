@@ -127,8 +127,10 @@ function termScore(t, option) {
     return [val !== MISSING && looseEq(val, t.prefer) ? weight : 0, weight];
   }
   if (t.direction && val !== MISSING && t.lo != null && t.hi != null) {
-    if (typeof t.lo === "string" || typeof t.hi === "string") throw new Error("lo and hi must be numbers");
     const span = t.hi - t.lo;
+    if (![t.lo, t.hi].every((v) => typeof v === "number" || typeof v === "boolean") || !Number.isFinite(span)) {
+      throw new Error("lo and hi must be numbers");
+    }
     let norm = span === 0 ? 0 : (toFloat(val) - t.lo) / span;
     norm = Math.max(0, Math.min(1, norm));
     if (t.direction === "lower") norm = 1 - norm;

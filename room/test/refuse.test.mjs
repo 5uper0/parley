@@ -44,3 +44,10 @@ test("a relay sending what the engine refuses is a failed check, not a crash", a
   const got = await verifyResult(result, undefined, { options: [{ n: 1 }], rosterHash: await rosterHash([]) });
   assert.equal(got.ok, false);
 });
+
+test("lo/hi as lists, or a span that overflows, get no score", () => {
+  for (const [lo, hi] of [[0, []], [[], 100], [0, {}], [-1e308, 1e308]]) {
+    const sheet = { owner: "a", utility: [{ attr: "n", direction: "higher", lo, hi }] };
+    assert.throws(() => evaluate(sheet, { n: 6 }), JSON.stringify([lo, hi]));
+  }
+});
