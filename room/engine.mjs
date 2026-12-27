@@ -43,9 +43,14 @@ export function canonicalJson(obj) {
   if (obj === null || obj === undefined) return "null";
   if (obj instanceof Fl) return pyFloatRepr(obj.v);
   if (typeof obj === "boolean") return obj ? "true" : "false";
-  if (typeof obj === "number") return Number.isInteger(obj) ? String(obj) : pyFloatRepr(obj);
+  if (typeof obj === "number") {
+    if (!Number.isInteger(obj)) return pyFloatRepr(obj);
+    if (!Number.isSafeInteger(obj)) throw new Error("integer beyond 2^53 cannot be hashed as Python does");
+    return String(obj);
+  }
   if (typeof obj === "string") return JSON.stringify(obj);
   if (Array.isArray(obj)) return "[" + obj.map(canonicalJson).join(", ") + "]";
+  if (Object.hasOwn(obj, "__tuple__")) throw new Error("the key __tuple__ is reserved");
   return "{" + Object.keys(obj).sort(cmpCodePoint)
     .map((k) => JSON.stringify(k) + ": " + canonicalJson(obj[k])).join(", ") + "}";
 }
@@ -103,10 +108,14 @@ export function checkConstraint(c, option) {
   }
 }
 
+// Python float() on a finite number: no 0x/0b/0o, underscores only between digits.
+const DIGITS = String.raw`\d(?:_?\d)*`;
+const PY_FLOAT = new RegExp(String.raw`^\s*[+-]?(?:${DIGITS}(?:\.(?:${DIGITS})?)?|\.${DIGITS})(?:[eE][+-]?${DIGITS})?\s*$`);
+
 function toFloat(val) {
   if (typeof val === "boolean") return val ? 1 : 0;
   if (typeof val === "number") return val;
-  if (typeof val === "string" && val.trim() !== "" && !Number.isNaN(Number(val))) return Number(val);
+  if (typeof val === "string" && PY_FLOAT.test(val)) return Number(val.replaceAll("_", ""));
   throw new Error("could not convert value to float");
 }
 
