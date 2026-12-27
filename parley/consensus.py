@@ -41,6 +41,9 @@ def run_consensus(
 
     for option in options:
         verdicts = [a.consider(option) for a in agents]
+        for owner, v in zip(owners, verdicts):
+            if not (isinstance(v.acceptable, bool) and _is_score(v.score)):
+                raise ValueError(f"{owner!r} returned a verdict that is not a bool with a score in 0..1")
         transcript.record(option, verdicts)
         if verdicts and all(v.acceptable for v in verdicts):
             floor = min(v.score for v in verdicts)
