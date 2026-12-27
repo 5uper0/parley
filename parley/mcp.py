@@ -508,7 +508,7 @@ def serve(stdin=None, stdout=None) -> None:
                 reply = _error(None, INTERNAL_ERROR, f"internal error: {type(exc).__name__}")
         if reply is None:
             continue
-        stdout.write(json.dumps(reply, ensure_ascii=False).encode("utf-8") + b"\n")
+        stdout.write(json.dumps(reply).encode("utf-8") + b"\n")
         stdout.flush()
     log.info("stdin closed, exiting")
 

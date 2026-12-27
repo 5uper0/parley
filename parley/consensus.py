@@ -10,7 +10,7 @@ from math import fsum
 from typing import Any, Iterable, List, Optional, Protocol, Sequence, Tuple
 
 from .agent import Verdict
-from .transcript import Transcript
+from .transcript import Transcript, canonical_json
 
 
 class AgentLike(Protocol):
@@ -103,4 +103,6 @@ def verify_outcome(transcript: Transcript, *,
     if not feasible:
         return result.get("status") == "deadlock" and result.get("decision") is None
     best = max(feasible, key=lambda x: (x[1], x[2]))
-    return result.get("status") == "agreed" and result.get("decision") == best[0]
+    # Compared as hashed, not with ==: 1 == True, but only one of them may have passed every red line.
+    return (result.get("status") == "agreed"
+            and canonical_json(result.get("decision")) == canonical_json(best[0]))

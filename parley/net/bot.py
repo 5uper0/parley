@@ -133,10 +133,11 @@ def _make_handler(agent, identity, auth_token, limiter):
                 v = agent.consider(option)  # predicates may raise on malformed options
                 if session is not None:
                     v = dataclasses.replace(v, session=session, nonce=nonce)
+                sig = identity.sign_verdict(option, v) if identity else None
             except UtilityError:  # NaN can only come from the sheet: the body parser refuses NaN/Infinity
                 self._send(500, {"error": "internal error"})
                 return
-            except (KeyError, ValueError, TypeError, OverflowError, json.JSONDecodeError):
+            except (KeyError, ValueError, TypeError, OverflowError, RecursionError):
                 self._send(400, {"error": "invalid option"})
                 return
             out = {"owner": v.owner, "acceptable": v.acceptable,
@@ -144,7 +145,7 @@ def _make_handler(agent, identity, auth_token, limiter):
             if v.session is not None:
                 out["session"], out["nonce"] = v.session, v.nonce
             if identity:
-                out["sig"] = identity.sign_verdict(option, v)
+                out["sig"] = sig
                 out["pubkey_hex"] = identity.card().pubkey_hex
             self._send(200, out)
 
