@@ -35,7 +35,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from parley.consensus import verify_outcome  # noqa: E402
 from parley.ratify import Acceptance, agreement  # noqa: E402
-from parley.transcript import Transcript  # noqa: E402
+from parley.transcript import Transcript, same_json  # noqa: E402
 
 REQUIRED = frozenset({"title", "status", "decision", "transcript_hash", "max_min_verified",
                       "unanimous_acceptance", "acceptances", "participants", "transcript"})
@@ -87,7 +87,7 @@ def verify(receipt: Any, roster=None) -> dict:
 
     try:
         recomputed = transcript.hash()
-    except TypeError as exc:
+    except (TypeError, ValueError, RecursionError) as exc:
         errors.append(f"transcript cannot be hashed: {exc}")
         return report
 
@@ -102,7 +102,7 @@ def verify(receipt: Any, roster=None) -> dict:
     decision = result.get("decision") if result else None
     result_ok = (result is not None and status in ("agreed", "deadlock")
                  and (status == "deadlock") == (decision is None)
-                 and receipt["status"] == status and receipt["decision"] == decision)
+                 and receipt["status"] == status and same_json(receipt["decision"], decision))
     report["result"] = {"ok": result_ok, "status": status, "decision": decision}
     if not result_ok:
         errors.append("receipt status/decision do not match the finalized record")
@@ -174,7 +174,7 @@ def verify(receipt: Any, roster=None) -> dict:
             continue
         accs.append(acc)
         bound = (acc.owner in owners and acc.transcript_hash == recomputed
-                 and acc.decision == decision)
+                 and same_json(acc.decision, decision))
         if acc.sig or acc.pubkey_hex:
             if crypto is None:
                 signature = "unchecked"

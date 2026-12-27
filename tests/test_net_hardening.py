@@ -580,3 +580,13 @@ def test_main_exits_cleanly_on_a_non_loopback_host_without_a_token(monkeypatch):
     monkeypatch.setattr("sys.argv", ["bot", "--profile", "ana", "--port", "0", "--host", "0.0.0.0"])
     with pytest.raises(SystemExit):
         bot_mod.main()
+
+
+@pytest.mark.parametrize("raw", [
+    b'{"option":{"day":"tue","hour":14,"note":"\\ud83d"}}',
+    b'{"option":{"day":"tue","hour":14,"__tuple__":[]}}',
+    b'{"option":{"day":"tue","hour":14,"a":' + b"[" * 1900 + b"]" * 1900 + b"}}",
+], ids=["lone-surrogate", "reserved-tuple-key", "too-deep"])
+def test_an_option_that_cannot_be_signed_is_a_400(launch, raw):
+    _, url = launch()
+    assert _request(url, raw=raw)[0] == 400
