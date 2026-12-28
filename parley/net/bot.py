@@ -119,7 +119,8 @@ def _make_handler(agent, identity, auth_token, limiter):
                 self._send(413, {"error": "payload too large"})
                 return
             try:
-                data = json.loads(self.rfile.read(length) or b"{}", parse_constant=_reject_constant, object_pairs_hook=unique_keys,
+                data = json.loads(self.rfile.read(length) or b"{}", parse_constant=_reject_constant,
+                                  object_pairs_hook=unique_keys,
                                   parse_float=_finite_float)
                 option = data["option"]
                 if not isinstance(option, dict):

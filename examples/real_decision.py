@@ -178,7 +178,16 @@ def elicited_position(ask, say, service: Elicitation, case_id: str, owner: str) 
             service.answer(interview.interview_id, prompt_id, answer)
         say()
 
-    draft = service.draft_sheet(interview.interview_id)
+    def extract():
+        while True:
+            try:
+                return service.draft_sheet(interview.interview_id)
+            except ElicitError as exc:
+                say(f"Extraction failed: {exc}")
+                if ask("  Try again? [y/N] > ").strip().lower() not in ("y", "yes"):
+                    raise
+
+    draft = extract()
     while draft.needs_clarification:
         say("Some answers were not clear enough to become a rule. Please answer these:")
         for question in draft.needs_clarification:
@@ -186,7 +195,7 @@ def elicited_position(ask, say, service: Elicitation, case_id: str, owner: str) 
             if reply:
                 service.answer(interview.interview_id, question.source_prompt_id
                                or PROMPTS[0][0], reply)
-        draft = service.draft_sheet(interview.interview_id)
+        draft = extract()
 
     say()
     say(draft.review())

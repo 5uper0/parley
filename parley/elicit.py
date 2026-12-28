@@ -166,6 +166,7 @@ class ConfirmedSheet:
     hard: tuple                                  # tuple[Constraint]
     utility: tuple                               # tuple[UtilityTerm]
     token: str = ""
+    rejected: tuple = ()                         # tuple[RejectedItem]: still shown on a revision
 
     def to_party_spec(self) -> PartySpec:
         return PartySpec(owner=self.participant_id, hard=list(self.hard),
@@ -365,7 +366,8 @@ class Elicitation:
             participant_id=draft.participant_id, version=draft.version,
             rendered=draft.review(), shared_claims=tuple(draft.shared_claims),
             hard=tuple(i.data for i in draft.hard),
-            utility=tuple(i.data for i in draft.utility), token=draft.token)
+            utility=tuple(i.data for i in draft.utility), token=draft.token,
+            rejected=tuple(draft.rejected))
         self._sheets[sheet.sheet_id] = sheet
         return sheet
 
@@ -380,7 +382,7 @@ class Elicitation:
                 shared_claims=list(confirmed.shared_claims),
                 hard=[DraftItem(self._id("h"), "hard", c) for c in confirmed.hard],
                 utility=[DraftItem(self._id("s"), "soft", t) for t in confirmed.utility],
-                token=confirmed.token)
+                token=confirmed.token, rejected=list(confirmed.rejected))
         if not isinstance(changes, dict):
             raise ElicitError("changes must be a dict")
         if changes.get("participant_id") != base.participant_id:
@@ -506,19 +508,22 @@ def http_elicitor(api_key: Optional[str] = None, model: str = "anthropic/claude-
             "messages": [{"role": "system", "content": _EXTRACTION_SYSTEM},
                          {"role": "user", "content": json.dumps(answers)}],
         }
-        if transport is not None:
-            reply = transport(payload)
-        else:
-            import urllib.request
+        try:
+            if transport is not None:
+                reply = transport(payload)
+            else:
+                import urllib.request
 
-            from .net.client import opener
-            req = urllib.request.Request(
-                endpoint, data=json.dumps(payload).encode(),
-                headers={"Authorization": f"Bearer {api_key}",
-                         "Content-Type": "application/json", "X-Title": "Parley elicitation"})
-            with opener.open(req, timeout=60) as r:
-                reply = json.loads(r.read(), object_pairs_hook=unique_keys)
-        content = reply["choices"][0]["message"]["content"]
-        return json.loads(content, object_pairs_hook=unique_keys)
+                from .net.client import opener
+                req = urllib.request.Request(
+                    endpoint, data=json.dumps(payload).encode(),
+                    headers={"Authorization": f"Bearer {api_key}",
+                             "Content-Type": "application/json", "X-Title": "Parley elicitation"})
+                with opener.open(req, timeout=60) as r:
+                    reply = json.loads(r.read(), object_pairs_hook=unique_keys)
+            content = reply["choices"][0]["message"]["content"]
+            return json.loads(content, object_pairs_hook=unique_keys)
+        except (ValueError, RecursionError) as exc:
+            raise ElicitError(f"the model's reply is not usable JSON: {exc}") from exc
 
     return _call

@@ -473,3 +473,18 @@ def test_an_unknown_extraction_key_is_reported_not_dropped():
     svc = Elicitation(StubElicitor({"hard_constraints": [{"attr": "cost", "op": "<=", "value": 700}]}))
     draft = svc.draft_sheet(_interview_with_answers(svc).interview_id)
     assert [r.reason for r in draft.rejected] == ["unknown key 'hard_constraints' was ignored"]
+
+
+def test_a_rejected_item_survives_confirm_then_revise():
+    svc = Elicitation(StubElicitor({"hard": [{"attr": "cost", "op": "=<", "value": 700}]}))
+    draft = svc.draft_sheet(_interview_with_answers(svc).interview_id)
+    sheet = _confirm(svc, draft)
+    revised = svc.revise_sheet(sheet.sheet_id, {"participant_id": "ana", "token": sheet.token, "ops": []})
+    assert revised.rejected == draft.rejected != []
+
+
+@pytest.mark.parametrize("content", ['{"hard":[],"hard":[]}', "not json"])
+def test_an_unusable_llm_reply_is_an_elicit_error(content):
+    elicitor = http_elicitor(transport=lambda p: {"choices": [{"message": {"content": content}}]})
+    with pytest.raises(ElicitError):
+        elicitor({"unacceptable": "x"})
