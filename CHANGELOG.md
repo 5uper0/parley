@@ -18,6 +18,9 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- `verify-receipt.py` fails a record whose verdicts are only partly signed (it could print
+  "verified" with nothing checked), and a receipt where one key signs for two owners, or one owner uses two keys across verdicts and
+  acceptances.
 - Room page: a months or money limit the browser cannot read ("100 €") shows the "not valid" message
   instead of counting as no limit. A reissued link opened on the same phone starts a fresh seat, and
   a failed poll no longer ends the waiting screen.

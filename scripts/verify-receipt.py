@@ -159,18 +159,16 @@ def verify(receipt: Any, roster=None) -> dict:
     crypto = _crypto()
     signed_verdicts = [v for e in transcript.entries for v in e["verdicts"]
                        if v.get("sig") or v.get("pubkey_hex")]
-    all_verdicts_signed = bool(signed_verdicts) and len(signed_verdicts) == sum(
-        len(e["verdicts"]) for e in transcript.entries)
     if not signed_verdicts:
         verdict_sigs = "none"
     elif crypto is None:
         verdict_sigs = "unchecked"
         errors.append(f"verdicts carry signatures that were not checked: {INSTALL_HINT}")
-    elif crypto.verify_transcript(transcript, require_signed=all_verdicts_signed, roster=roster):
+    elif crypto.verify_transcript(transcript, require_signed=True, roster=roster):
         verdict_sigs = "verified"
     else:
         verdict_sigs = "FAILED"
-        errors.append("a signed verdict does not validate against the key it carries")
+        errors.append("some verdicts are unsigned, or a signed verdict does not validate against its key")
     report["verdict_signatures"] = verdict_sigs
 
     accs: list = []
@@ -210,6 +208,13 @@ def verify(receipt: Any, roster=None) -> dict:
         acc_ok = acc_ok and ok
     if not isinstance(receipt["acceptances"], list):
         errors.append("acceptances must be a list")
+        acc_ok = False
+
+    keys = {(v["owner"], v["pubkey_hex"].lower()) for v in signed_verdicts
+            if isinstance(v.get("pubkey_hex"), str)}
+    keys |= {(a.owner, a.pubkey_hex.lower()) for a in accs if a.pubkey_hex and isinstance(a.pubkey_hex, str)}
+    if any(len({pair[i] for pair in keys}) != len(keys) for i in (0, 1)):
+        errors.append("one key signs for two owners, or one owner uses two keys")
         acc_ok = False
 
     all_signed = bool(accs) and all(a.sig and a.pubkey_hex for a in accs)

@@ -433,3 +433,21 @@ def test_a_roster_with_a_repeated_key_is_unreadable(tmp_path, capsys):
     roster.write_text('{"Ana": "aa", "Ana": "bb"}')
     assert vr.main([str(path), "--roster", str(roster)]) == 2
     assert "duplicate key" in capsys.readouterr().err
+
+
+def test_a_half_signed_record_is_not_reported_as_verified():
+    data = _signed_receipt()  # signed acceptances, unsigned verdicts
+    first = data["transcript"]["entries"][0]["verdicts"][0]
+    first["sig"], first["pubkey_hex"] = "garbage", None
+    data["transcript_hash"] = Transcript.from_dict(data["transcript"]).hash()
+    report = vr.verify(data)
+    assert report["ok"] is False and report["verdict_signatures"] == "FAILED"
+
+
+def test_one_key_may_not_accept_for_two_owners():
+    pytest.importorskip("nacl")
+    from parley.net.identity import Identity
+    shared = Identity.generate("M").sign_acceptance
+    report = vr.verify(_receipt(signers={"Ana": shared, "Bob": shared}))
+    assert report["ok"] is False
+    assert any("key" in e for e in report["errors"]), report["errors"]
