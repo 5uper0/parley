@@ -334,6 +334,28 @@ def test_inverted_numeric_range_is_rejected():
     assert "inverted" in draft.rejected[0].reason
 
 
+@pytest.mark.parametrize("item", [
+    {"attr": "n", "direction": "higher", "lo": -1e308, "hi": 1e308},        # hi - lo is inf
+    {"attr": "n", "direction": "higher", "lo": -10**308, "hi": 10**308},    # hi - lo overflows
+    {"attr": "n", "direction": "higher", "lo": 0, "hi": 10**400},
+    {"attr": "n", "weight": 10**400, "prefer": "x"},
+    {"attr": "n", "prefer": float("inf")},
+])
+def test_an_out_of_range_utility_item_is_rejected_and_the_rest_survives(item):
+    good = {"attr": "w", "weight": 1.0, "prefer": "x"}
+    svc = Elicitation(StubElicitor({"utility": [item, good]}))
+    draft = svc.draft_sheet(_interview_with_answers(svc).interview_id)
+    assert [i.data.attr for i in draft.utility] == ["w"]
+    assert [r.raw for r in draft.rejected] == [item]
+    assert draft.rejected[0].reason
+
+
+def test_a_red_line_number_too_big_for_a_float_asks_the_owner():
+    svc = Elicitation(StubElicitor({"hard": [{"attr": "price", "op": "<=", "value": 10**400}]}))
+    draft = svc.draft_sheet(_interview_with_answers(svc).interview_id)
+    assert draft.hard == [] and len(draft.needs_clarification) == 1
+
+
 def test_confirmed_constraints_are_declarative_data_only():
     svc = Elicitation(StubElicitor(BASIC))
     draft = svc.draft_sheet(_interview_with_answers(svc).interview_id)

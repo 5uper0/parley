@@ -22,9 +22,6 @@ omitted.
   string or an object skipped the size limits and lost its attributes), and `parley_decide` limits
   an owner name to 100 characters. `SheetDraft.review()` lists the claims that will be shared, so
   the owner sees them before confirming.
-- `run_consensus` raises `ValueError` when an agent's predicate or utility changes an option during
-  the run. Before, a price edited from 50 to 900 after another owner approved it was still "agreed",
-  and `verify_outcome` returned `True`.
 - Room: the phone refuses a record whose text holds anything beyond the fields it checks (a duplicate or
   extra key, whitespace, a padded signature); such a record still showed as verified. The relay and
   the phone now refuse small-order and non-canonical Ed25519 keys and R values, as the Python side does.
@@ -37,6 +34,9 @@ omitted.
 - The voice negotiator asks again when an option holds `NaN`, `Infinity` or a number too large for a
   float (`1e400`). Text with braces that is not valid JSON is no longer re-read as `key=value`.
 - `parley_decide` refuses a party with more than 100 red lines or more than 100 utility terms.
+- One utility item with an absurd number (`lo`/`hi` too far apart, an integer too large for a float,
+  an infinite `prefer`) lands in the draft's `rejected` list instead of raising from `draft_sheet`.
+  A `<`, `<=`, `>` or `>=` red line with such an integer becomes a question to the owner.
 - `verify-receipt.py` fails a record whose verdicts are only partly signed (it could print
   "verified" with nothing checked), and a receipt where one key signs for two owners, or one owner uses two keys across verdicts and
   acceptances.

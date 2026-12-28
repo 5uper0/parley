@@ -73,8 +73,12 @@ def _plain_data(value: Any) -> bool:
 
 def _finite_number(value: Any) -> bool:
     # bool is an int subclass in Python, so exclude it before the numeric check
-    return isinstance(value, (int, float)) and not isinstance(value, bool) \
-        and math.isfinite(value)
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:  # an int too large for a float
+        return False
 
 
 @dataclass
@@ -253,9 +257,14 @@ def _validate_soft(raw: Any) -> tuple:
             return None, "directional utility needs finite numeric 'lo' and 'hi'"
         if hi < lo:
             return None, "directional utility range is inverted ('hi' below 'lo')"
+        if not _finite_number(hi - lo):
+            return None, "directional utility range is too wide"
     else:
         return None, "utility item needs 'prefer' or 'direction' (would score nothing)"
-    return UtilityTerm.from_dict({k: v for k, v in raw.items() if k != "source_prompt_id"}), None
+    try:
+        return UtilityTerm.from_dict({k: v for k, v in raw.items() if k != "source_prompt_id"}), None
+    except ValueError as exc:  # e.g. a non-finite 'prefer'
+        return None, str(exc)
 
 
 class Elicitation:
