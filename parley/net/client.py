@@ -90,8 +90,9 @@ class RemoteAgent:
 
     def consider(self, option) -> Verdict:
         # the bot would judge and sign the JSON form, not the option the room records
-        if not same_json(json.loads(json.dumps(option)), option):
-            raise ValueError("option changes when sent as JSON (a tuple becomes a list)")
+        wire = json.loads(json.dumps(option))
+        if wire != option or not same_json(wire, option):  # == sees keys, same_json sees 1/True
+            raise ValueError("option changes when sent as JSON (a tuple or a non-text key)")
         payload = {"option": option}
         nonce = None
         if self.session is not None:

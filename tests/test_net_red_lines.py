@@ -20,11 +20,12 @@ def test_demo_profile_refuses_a_day_it_does_not_know(name, day):
     assert not all(c.predicate({"day": day, "hour": 15}) for c in sheet.hard)
 
 
-def test_option_that_changes_on_the_wire_is_refused_before_sending():
+@pytest.mark.parametrize("option", [{"days": ("mon", "tue")}, {5: "fri"}, {True: 1}])
+def test_option_that_changes_on_the_wire_is_refused_before_sending(option):
     agent = RemoteAgent.__new__(RemoteAgent)
     agent.url = "http://127.0.0.1:1"
     with pytest.raises(ValueError, match="sent as JSON"):
-        agent.consider({"days": ("mon", "tue")})
+        agent.consider(option)
 
 
 def test_a_crashing_sheet_answers_400():

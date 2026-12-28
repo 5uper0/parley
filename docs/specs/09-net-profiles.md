@@ -29,9 +29,9 @@ utility=lambda o: float)`. The five personas encode deliberately conflicting int
 | Profile | owner | hard red line (name → predicate: True = passes) | soft utility (1.0 preferred / else 0.5) |
 |---------|-------|--------------------------------------------------|------------------------------------------|
 | `ana`  | Ana  | `no-mornings` → `o["hour"] >= 11`  | `tue` |
-| `bob`  | Bob  | `no-fridays` → `o["day"] != "fri"` | `hour == 15` |
+| `bob`  | Bob  | `no-fridays` → `o["day"] in ("mon","tue","wed","thu")` | `hour == 15` |
 | `cara` | Cara | `kids-pickup` → `o["hour"] <= 16`  | `wed` |
-| `dan`  | Dan  | `no-mondays` → `o["day"] != "mon"` | `hour == 14` |
+| `dan`  | Dan  | `no-mondays` → `o["day"] in ("tue","wed","thu","fri")` | `hour == 14` |
 | `eve`  | Eve  | `afternoons-only` → `o["hour"] >= 13` | `thu` |
 
 The constraint **names** (e.g. `no-mornings`) are the private strings that must never appear

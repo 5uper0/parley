@@ -118,8 +118,9 @@ def _make_handler(agent, identity, auth_token, limiter):
             if length > MAX_BODY:
                 self._send(413, {"error": "payload too large"})
                 return
+            raw = self.rfile.read(length)  # outside the try: a stall closes quietly
             try:
-                data = json.loads(self.rfile.read(length) or b"{}", parse_constant=_reject_constant,
+                data = json.loads(raw or b"{}", parse_constant=_reject_constant,
                                   object_pairs_hook=unique_keys,
                                   parse_float=_finite_float)
                 option = data["option"]
