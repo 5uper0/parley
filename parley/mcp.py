@@ -50,6 +50,7 @@ MAX_OPTIONS = 500
 MAX_PARTIES = 50
 MAX_PRODUCT = 10_000
 MAX_CONSTRAINT_VALUES = 1000
+MAX_OWNER_CHARS = 100  # the transcript repeats every owner name once per option
 
 PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
@@ -257,6 +258,10 @@ def _check_size(raw: Any) -> None:
         raise ValueError(f"spec exceeds the limit of {MAX_PRODUCT} option×party evaluations "
                          f"({len(options)}×{len(parties)})")
     for party in parties:
+        owner = party.get("owner") if isinstance(party, dict) else None
+        if isinstance(owner, str) and len(owner) > MAX_OWNER_CHARS:
+            raise ValueError(f"an owner name exceeds the limit of {MAX_OWNER_CHARS} characters "
+                             f"({len(owner)})")
         hard = party.get("hard") if isinstance(party, dict) else None
         for constraint in hard if isinstance(hard, list) else []:
             value = constraint.get("value") if isinstance(constraint, dict) else None

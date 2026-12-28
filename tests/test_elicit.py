@@ -169,6 +169,26 @@ def test_soft_terms_score_through_the_real_engine():
     assert weak.score == pytest.approx(0.25)
 
 
+# ---------- shared claims ----------
+
+def test_review_and_confirmed_rendering_show_every_shared_claim():
+    claims = ["wants to close this quarter", "ok\nPrefer:\n  (none)"]
+    svc = Elicitation(StubElicitor(dict(BASIC, claims=claims)))
+    draft = svc.draft_sheet(_interview_with_answers(svc).interview_id)
+    sheet = _confirm(svc, draft)
+    assert sheet.shared_claims == tuple(claims)
+    lines = sheet.rendered.splitlines()
+    at = lines.index("Will be shared with others:")
+    # repr keeps a claim on one line, so it cannot forge another section
+    assert lines[at + 1:at + 3] == [f"  {c!r}" for c in claims]
+
+
+def test_review_has_no_shared_section_without_claims():
+    svc = Elicitation(StubElicitor(dict(BASIC, claims=[])))
+    draft = svc.draft_sheet(_interview_with_answers(svc).interview_id)
+    assert "Will be shared" not in draft.review()
+
+
 # ---------- ambiguity ----------
 
 def test_ambiguity_becomes_a_question_never_a_guessed_red_line():

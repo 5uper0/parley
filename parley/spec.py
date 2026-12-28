@@ -269,7 +269,10 @@ class DecisionSpec:
 
     @classmethod
     def from_dict(cls, d: dict) -> "DecisionSpec":
-        options = list(d["options"])
+        options = d["options"]
+        if not isinstance(options, list) or not all(isinstance(o, dict) for o in options):
+            raise ValueError("options must be a list of objects")
+        options = list(options)
         validate_options(options)
         return cls(title=d["title"], options=options,
                    parties=[PartySpec.from_dict(p) for p in d.get("parties", [])])
