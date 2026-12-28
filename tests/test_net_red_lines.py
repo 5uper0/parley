@@ -1,6 +1,5 @@
 """Three ways a bot's red line or its answer could differ from what the owner set."""
 
-import http.client
 import json
 import threading
 import urllib.error
