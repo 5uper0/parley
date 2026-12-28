@@ -10,7 +10,7 @@ from math import fsum
 from typing import Any, Iterable, List, Optional, Protocol, Sequence, Tuple
 
 from .agent import Verdict
-from .transcript import Transcript, same_json
+from .transcript import Transcript, canonical_json, same_json
 
 
 class AgentLike(Protocol):
@@ -66,7 +66,8 @@ def _is_score(x: Any) -> bool:
 
 
 def verify_outcome(transcript: Transcript, *,
-                   expected_owners: Optional[Iterable[str]] = None) -> bool:
+                   expected_owners: Optional[Iterable[str]] = None,
+                   expected_options: Optional[Sequence[Any]] = None) -> bool:
     """Recompute the max-min outcome from the transcript's recorded verdicts and check it matches
     the announced decision. This is what catches a dishonest coordinator that finalized a
     *feasible-but-not-max-min* option (or an infeasible one): `verify_non_betrayal` only proves an
@@ -82,7 +83,15 @@ def verify_outcome(transcript: Transcript, *,
     `expected_owners`, the roster the caller expects, and every entry's owner set must equal it
     exactly. The check is only as good as that roster: taken from the same coordinator that
     wrote the record, it binds nothing.
+
+    The same holds for options: a coordinator that drops the winner's whole entry still passes
+    unless `expected_options`, the list the owners agreed to ask, is given. Order counts, because
+    it breaks exact ties.
     """
+    if expected_options is not None and (
+            [canonical_json(e["option"]) for e in transcript.entries]
+            != [canonical_json(o) for o in expected_options]):
+        return False
     feasible: List[Tuple[Any, float, float]] = []
     roster = None if expected_owners is None else sorted(expected_owners)
     for entry in transcript.entries:
