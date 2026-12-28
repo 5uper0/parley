@@ -37,7 +37,7 @@ Parley is an open-source Python library (Apache-2.0). It is early: version 0.2.1
    PY
    ```
 
-   `match` and `max_min_verified` should both be `True`. Change any character in `receipt.json` and run it again: `match` becomes `False`.
+   `match` and `max_min_verified` should both be `True`. Change a score, a name or an option inside `transcript` and run it again: `match` becomes `False`. Spaces and line breaks outside quoted text are not part of the hash.
 
 4. Paste the block the script prints, or any error, into [Discussion 92](https://github.com/5uper0/parley/discussions/92). Include your Python version and operating system. If something broke, the error text is the most useful thing you can send.
 
@@ -45,7 +45,7 @@ If you use an MCP host (Claude, Cursor), the same two calls are the `parley_deci
 
 ## What this proves, and what it does not
 
-- The receipt is tamper-evident: an edited record no longer matches its hash, and the decision can be recomputed from the recorded verdicts.
+- The receipt is tamper-evident: an edited record no longer matches the original hash. Keep that hash somewhere else, because anyone who can edit the file can also replace the hash in it. Separately, the decision can be recomputed from the recorded verdicts.
 - The record holds masked verdicts only (`ok` or `red-line`, plus a score). It does not name which limit was crossed.
 - It does not prove the participants are who the record says, and it does not stop an owner who tries to cheat. Scores and accept or reject answers still show some of each person's range. See [SECURITY.md](../SECURITY.md).
 - The script runs all three agents in one process, so that process sees every sheet. Privacy holds when each owner's agent runs as its own process (`examples/run_env.py`).

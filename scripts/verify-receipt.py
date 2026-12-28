@@ -40,7 +40,7 @@ from parley.transcript import Transcript, same_json, unique_keys  # noqa: E402
 REQUIRED = frozenset({"title", "status", "decision", "transcript_hash", "max_min_verified",
                       "unanimous_acceptance", "acceptances", "participants", "transcript"})
 ACCEPTANCE_KEYS = frozenset(f.name for f in fields(Acceptance))
-INSTALL_HINT = "install the crypto extra to check it: pip install 'parley[crypto]'"
+INSTALL_HINT = "install the crypto extra to check it: pip install 'parley-consensus[crypto]'"
 
 
 def _crypto():

@@ -11,6 +11,6 @@ Each script starts `parley-mcp` over stdio, lists the three tools, runs `parley_
 | Google ADK | `google_adk_stdio.py` | google-adk 2.13.0 (`[mcp]` extra, `McpToolset`; tools called via `run_async`, no `Agent` or `Runner`), mcp 2.3.0, parley-consensus 0.2.1 |
 | CrewAI | `crewai_stdio.py` | crewai 1.15.33, crewai-tools[mcp] 1.15.33 (`MCPServerAdapter`), mcpadapt 0.1.19, mcp 1.30.0, Python 3.11, parley-consensus 0.2.1 |
 
-All runs produce the same transcript hash (`bc180fab...` on the current repository code; 0.2.0 records the real score of a rejected option, so its hash differs), which is the point of a deterministic referee: the result does not depend on the framework that called it.
+All runs on 0.2.1 or later produce the same transcript hash (`bc180fab...` on the current repository code; 0.2.0 records the real score of a rejected option, so its hash differs), which is the point of a deterministic referee: the result does not depend on the framework that called it.
 
 Tested on 2026-10-24, Python 3.14, macOS. Pydantic AI, Google ADK and CrewAI tested 2026-10-31 (versions in their rows). The ADK recipe was not run with a model-driven `Agent`, only with direct tool calls. CrewAI needs Python below 3.14, so its run used 3.11; its script also calls the tools directly, not inside an `Agent` or `Crew`.

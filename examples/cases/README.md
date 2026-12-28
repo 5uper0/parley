@@ -43,6 +43,7 @@ first choice. If everyone's favourite wins, the group did not actually disagree 
 nothing. Change the constraints until someone has to give something up.
 
 `herencia-hermanos.json` is a different shape: a full spec (options plus the four private sheets) behind the
-Spanish guide on parleyprotocol.com. It does not work with `--manual`, because its preferences are numeric
-(lower/higher with a range). Run it with
+Spanish guide on parleyprotocol.com. `examples/real_decision.py` reads only its options and ignores the four
+sheets, and `--manual` cannot express their numeric preferences (lower/higher with a range). To run the full
+spec, use
 `python3 -c "from parley.spec import DecisionSpec; r = DecisionSpec.load('examples/cases/herencia-hermanos.json').run(); print(r.status, r.decision['id'], r.transcript.hash())"`.

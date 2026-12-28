@@ -8,7 +8,7 @@ holds this engine to the same verdicts and the same transcript hash, byte for by
 
 Limit: write whole numbers in options without a decimal point (`5`, not `5.0`), or the hash differs.
 `relay/` is the Cloudflare relay: `core.mjs` (pure logic: key pin, session and nonce, signature check, max-min, record), `http.mjs`, `worker.mjs` (Durable Object per room), `wrangler.toml`. It sees an option list, public keys and signed masked verdicts, never a sheet. `node --test room/test/*.test.mjs` runs everything; `tests/test_room_relay_interop.py` proves a relay record verifies under Python's `verify_transcript`.
-Status: engine and relay built, relay not deployed. The phone page is the next row in `docs/ROOM-ROADMAP.md`.
+Status: engine, relay and phone page (`web/`) built, relay not deployed.
 
 Deploy needs a secret first: `wrangler secret put LIMIT_SECRET` (any long random string; it keys the per-client room limit so addresses cannot be recovered from object names).
 

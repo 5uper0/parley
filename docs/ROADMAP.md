@@ -42,9 +42,8 @@ find a segment that pays.
 
 - **Exp 0, Hardening + OSS-readiness (DONE).** Closed the demonstrated holes: signed
   verdicts (Ed25519), auth, rate-limit, validation; `probe.py` → a permanent red-team test.
-  Gate met: 0 failing tests, the extraction attack no longer passes (401/429/sig).
-  *Remaining sub-step: the actual public GitHub release, deliberately deferred until Exp 1
-  produces one proof of value.*
+  Gate met: 0 failing tests; a probe without the token gets 401, and repeated probes get 429 when
+  a rate limit is set (both are opt-in). *The repository has been public since 2026-07-18.*
 - **Exp 1, Value (~1–2 wk).** NL-preference demo + run 1–2 **real** group decisions with
   real people (dogfood: family/team). Signal: do people feel the value of "private +
   auditable + I wasn't betrayed" vs Doodle/Slack?
@@ -89,17 +88,20 @@ Every Exp has a kill/continue gate. Small balanced bets, feedback each cycle.
 
 ## Verification gates
 
-- **Exp 0:** `pytest -q` green; re-run `examples/redteam_probe_baseline.py` against a
-  hardened bot, extraction blocked (401/429/signature); coordinator can't forge the
-  transcript (verdict-signature check).
+- **Exp 0:** `pytest -q` green, including `tests/test_redteam.py`: 401 without the token, 429 past a
+  set rate limit. `examples/redteam_probe_baseline.py` is not the gate: it probes an unhardened bot
+  and shows the attack reconstructing the red line. `verify_transcript` rejects a signed verdict
+  altered after signing; it does not stop a coordinator forging a whole record with its own keys
+  unless the checker passes a `roster` of keys the owners pinned.
 - **Exp 1:** real people ran a decision end-to-end, each ratified, non-betrayal verified, plus
   one "this is better because …" in a participant's own words. Identical to the gate stated on the
   Exp 1 line above — if these two ever diverge again, the divergence is the bug. Runnable since
   2026-09-05 via `examples/real_decision.py`; the receipt it writes is the artifact, and since
   2026-09-06 anyone holding that file can check it: `scripts/verify-receipt.py <receipt>` rebuilds
   the transcript, re-derives the hash, recomputes the max-min pick, and checks every acceptance is
-  bound to that record. It also prints what it does not prove, which is most of the interesting
-  part until there is an owner-to-key roster.
+  bound to that record. It also prints what it does not prove, including who gave each verdict. An
+  opt-in owner-to-key roster (`--roster`) exists on `main` (not in 0.2.1), but it needs every verdict
+  signed, and `examples/real_decision.py` does not sign verdicts.
 
 ## Critical files
 

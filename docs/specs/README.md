@@ -1,5 +1,7 @@
 # Parley module specs
 
+These specs record the design at the time they were written; the code and tests are authoritative.
+
 These specs are the **source of truth we build against** — one per module, each grounded in the
 real code in this repo (not aspirational). A spec states what its module *guarantees*: the invariant
 it holds, the interface it exposes, and the failure it refuses. When code and spec disagree, that is

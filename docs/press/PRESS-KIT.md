@@ -25,7 +25,7 @@ Public page: <https://parleyprotocol.com/press/> · Repository: <https://github.
 > executable predicates, so a violating option cannot win regardless of what any model argues.
 > Agents reveal only a masked verdict: acceptable or not, a soft score, and a reason reduced to
 > "ok" or "red-line". Consensus is max-min, so the least satisfied participant is lifted rather
-> than outvoted. Every run produces a hash-chained transcript with optional Ed25519 signatures that
+> than outvoted. Every run produces a SHA-256-hashed transcript with optional Ed25519 signatures that
 > each owner replays against their own private sheet. Multilateral, non-crypto, self-hosted.
 
 **Long (150 words)**
@@ -40,7 +40,7 @@ Public page: <https://parleyprotocol.com/press/> · Repository: <https://github.
 > everyone, Parley lifts the least-happy participant and breaks ties on total welfare. When no
 > option is feasible for all, it returns an honest deadlock instead of a forced bad decision.
 > Every run emits a tamper-evident transcript that each owner verifies locally against their own
-> sheet, revealing nothing.
+> sheet, without handing over the sheet.
 
 ---
 
@@ -79,10 +79,11 @@ Three failure modes follow, and Parley closes each one in code:
 1. **A model can be talked out of a constraint.** Parley makes hard constraints executable
    predicates that reject an option. Persuasion has no surface to work on.
 2. **A coordinator sees everyone's cards.** Parley's agents emit a masked verdict only. The
-   coordinator learns whether an option is acceptable, never why, and never the sheet.
-3. **Nobody can audit the outcome.** Parley emits a hash-chained transcript of the masked verdicts.
+   coordinator learns whether an option is acceptable and a score, not which limit was crossed, and
+   never the sheet. Enough verdicts can still reveal a numeric limit.
+3. **Nobody can audit the outcome.** Parley emits a SHA-256-hashed transcript of the masked verdicts.
    Each owner replays it against their own private sheet and confirms no red line of theirs was
-   crossed, without revealing the sheet to anyone.
+   crossed, without handing over the sheet.
 
 **What we deliberately do not claim.** Non-betrayal is provable with respect to the red lines an owner
 actually encoded. Parley does not read minds, does not judge whether a sheet captures what someone
@@ -173,22 +174,22 @@ parley.com was taken, which is the whole story behind it.
 ## 9. Questions we get, answered
 
 **Is this a blockchain project?**
-No, and deliberately so. Verification is a local replay of a hash-chained record against your own
+No, and deliberately so. Verification is a local replay of a SHA-256-hashed record against your own
 private data. There is no chain, no token and no network to join.
 
 **What stops the coordinator from cheating?**
-Structurally, it never learns enough to cheat usefully: it sees a masked verdict, never the reason
-and never the sheet. On top of that, `verify_outcome` lets anyone replay the public record and
-confirm the announced decision really is the max-min one, so a coordinator cannot quietly finalise
-some other feasible option.
+It never receives the sheet: it sees a masked verdict and a score, not which limit was crossed.
+Verdicts still leak something, and enough of them can reveal a numeric limit. Separately,
+`verify_outcome` lets anyone replay the public record and confirm the announced decision is the
+max-min one for the verdicts in that record. It does not show that the verdicts are genuine.
 
-What signing does **not** yet do, and we would rather say so than be caught saying otherwise: an
-Ed25519 signature binds a key to an exact option and verdict pair, which stops a signed verdict
-being altered or moved to another option, but it does not prove *who* signed. There is no trusted
-owner-to-key roster yet, so a coordinator holding any key could sign a fabricated verdict under its
-own key, and a genuine signed verdict carries no nonce, so it can be replayed into another parley
-that reuses the same option. Today the guarantee is tamper-evidence, not authenticity. The roster
-pin and replay binding are the v0.2 work, and both limits are listed in `SECURITY.md`.
+What signing does **not** do by default, and we would rather say so than be caught saying otherwise:
+an Ed25519 signature binds a key to an exact option and verdict pair, which stops a signed verdict
+being altered or moved to another option, but it does not prove *who* signed. In the 0.2.1 release a
+coordinator could sign a fabricated verdict under its own key, or replay a genuine signed verdict
+into another parley that reuses the same option. On `main`, not yet in a release, there are two
+opt-in checks: a roster of keys each owner pinned, and a session id with a nonce per option. Without
+them the guarantee is tamper-evidence, not authenticity. The limits are listed in `SECURITY.md`.
 
 **What happens when there is no acceptable option?**
 Parley returns a deadlock and says so. Forcing an agreement that crosses somebody's red line is the
