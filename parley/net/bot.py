@@ -118,8 +118,9 @@ def _make_handler(agent, identity, auth_token, limiter):
             if length > MAX_BODY:
                 self._send(413, {"error": "payload too large"})
                 return
+            raw = self.rfile.read(length)  # outside the try: a stall closes quietly
             try:
-                data = json.loads(self.rfile.read(length) or b"{}", parse_constant=_reject_constant,
+                data = json.loads(raw or b"{}", parse_constant=_reject_constant,
                                   object_pairs_hook=unique_keys,
                                   parse_float=_finite_float)
                 option = data["option"]
@@ -139,7 +140,7 @@ def _make_handler(agent, identity, auth_token, limiter):
             except UtilityError:  # NaN can only come from the sheet: the body parser refuses NaN/Infinity
                 self._send(500, {"error": "internal error"})
                 return
-            except (KeyError, ValueError, TypeError, OverflowError, RecursionError):
+            except Exception:  # a predicate is owner code; a traceback would print its source
                 self._send(400, {"error": "invalid option"})
                 return
             out = {"owner": v.owner, "acceptable": v.acceptable,

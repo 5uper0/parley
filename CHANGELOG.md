@@ -18,6 +18,9 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- `RemoteAgent` refuses an option that changes when sent as JSON (a tuple, a non-text key), so a
+  remote red line judges the same option the room records. The demo bot profiles refuse a day they
+  do not know, and a bot answers 400 when a predicate raises any error.
 - `http_elicitor` without an API key sends no `Authorization` header (it sent `Bearer None`), so a
   local OpenAI-compatible endpoint that needs no key works.
 - **Behaviour change:** `!=` and `not_in` take only text, numbers, booleans or `null`, one kind per

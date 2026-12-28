@@ -19,7 +19,7 @@ import time
 import urllib.request
 
 from parley.agent import Verdict
-from parley.transcript import unique_keys
+from parley.transcript import same_json, unique_keys
 
 
 MAX_REPLY = 16384  # a masked verdict or a card is a few hundred bytes
@@ -89,6 +89,10 @@ class RemoteAgent:
         self.session = session
 
     def consider(self, option) -> Verdict:
+        # the bot would judge and sign the JSON form, not the option the room records
+        wire = json.loads(json.dumps(option))
+        if wire != option or not same_json(wire, option):  # == sees keys, same_json sees 1/True
+            raise ValueError("option changes when sent as JSON (a tuple or a non-text key)")
         payload = {"option": option}
         nonce = None
         if self.session is not None:

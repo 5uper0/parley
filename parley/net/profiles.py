@@ -26,7 +26,7 @@ PROFILES: Dict[str, Callable[[], PreferenceSheet]] = {
     ),
     "bob": lambda: PreferenceSheet(
         "Bob",
-        hard=[HardConstraint("no-fridays", lambda o: o["day"] != "fri")],
+        hard=[HardConstraint("no-fridays", lambda o: o["day"] in ("mon", "tue", "wed", "thu"))],
         utility=lambda o: 1.0 if o["hour"] == 15 else 0.5,
     ),
     "cara": lambda: PreferenceSheet(
@@ -36,7 +36,7 @@ PROFILES: Dict[str, Callable[[], PreferenceSheet]] = {
     ),
     "dan": lambda: PreferenceSheet(
         "Dan",
-        hard=[HardConstraint("no-mondays", lambda o: o["day"] != "mon")],
+        hard=[HardConstraint("no-mondays", lambda o: o["day"] in ("tue", "wed", "thu", "fri"))],
         utility=lambda o: 1.0 if o["hour"] == 14 else 0.5,
     ),
     "eve": lambda: PreferenceSheet(
