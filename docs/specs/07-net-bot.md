@@ -84,6 +84,9 @@ show an adversary; the private constraints stay inside the process.
 ## Failure modes / edge cases
 
 - **Wrong path / method:** `404 {"error":"not found"}` (any non-`/card` GET, any non-`/consider` POST).
+- **Request from a web page (loopback bind only):** a `Host` that is not `localhost` or a loopback IP,
+  or any `Origin` header → `403 {"error":"forbidden"}` on every path, before auth
+  (`parley/net/loopback.py`). A reverse proxy in front of a loopback bot must rewrite `Host`.
 - **Missing/invalid bearer (auth on):** `401 {"error":"unauthorized"}` before rate-limit or
   body read. Exact check: `Authorization == f"Bearer {auth_token}"`. Auth off ⇒ always allowed.
 - **Over rate limit:** `429 {"error":"rate limited"}` — fixed window per client IP
