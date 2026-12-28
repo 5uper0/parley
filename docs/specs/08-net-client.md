@@ -68,6 +68,7 @@ consensus core. It also carries the bot's signature and pubkey off the wire back
   token cannot leave the bot's host.
 - **Token over plain http:** `ValueError` before any request unless the host is `localhost` or a
   loopback IP. Loopback requests also skip any configured proxy.
+- **Malformed token:** `ValueError` before any request unless it is printable ASCII without spaces.
 - **One token for several bots:** `discover` raises `ValueError` before any request, and also for a
   token whose URL is not in `urls`. It cannot see tokens reused across separate `RemoteAgent` calls.
 - **HTTP error status (401/413/429/400/404):** surfaces as `urllib.error.HTTPError` from
