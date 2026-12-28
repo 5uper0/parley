@@ -105,7 +105,7 @@ const jsonLd = JSON.stringify({
 
 <Layout
   title="What is a max-min fair decision between AI agents? | Parley"
-  description="Max-min picks the option whose least-happy agent is happiest, among options every agent accepts. It does not average scores or count votes, and it returns a deadlock when nothing is acceptable to all."
+  description="Max-min picks the option whose least-happy agent is happiest, among options every agent accepts. No averaging, no votes, and a deadlock if none is acceptable."
   path="/max-min-fair-decision-between-ai-agents/"
 >
   <script type="application/ld+json" is:inline set:html={jsonLd} />
