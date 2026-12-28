@@ -40,6 +40,7 @@ class PreferenceSheet:
         self.utility = utility
 
     def evaluate(self, option: Any) -> Evaluation:
+        before = repr(option)
         violated = [c.name for c in self.hard if c.predicate(option) is not True]
         if self.utility is None:
             score = 0.5  # neutral when the owner expressed no soft preference
@@ -48,4 +49,6 @@ class PreferenceSheet:
             if math.isnan(raw):
                 raise UtilityError("utility returned NaN")
             score = max(0.0, min(1.0, raw))
+        if repr(option) != before:  # a predicate that edits it can blind a later red line
+            raise ValueError("a preference sheet changed the option it was judging")
         return Evaluation(feasible=not violated, violated=violated, score=score)

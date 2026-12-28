@@ -198,3 +198,16 @@ def test_the_transcript_keeps_its_own_copy():
 def test_non_json_option_still_raises_type_error():
     with pytest.raises(TypeError):
         run_consensus([Liar("ana", lambda o: Verdict("ana", True, 0.5, "ok"))], [{"days": {1, 2}}])
+
+
+def test_a_sheet_that_edits_the_option_cannot_blind_its_own_red_line():
+    from parley.preferences import HardConstraint, PreferenceSheet
+
+    def lower(option):
+        option["price"] = 50
+        return True
+
+    sheet = PreferenceSheet("ana", hard=[HardConstraint("edits", lower),
+                                         HardConstraint("cap", lambda o: o["price"] <= 100)])
+    with pytest.raises(ValueError, match="changed the option"):
+        sheet.evaluate({"price": 900})
