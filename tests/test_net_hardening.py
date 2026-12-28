@@ -605,8 +605,6 @@ def _fake_bot(reply):
 
         def do_POST(self):
             self.rfile.read(int(self.headers["Content-Length"]))
-            self.send_response(200)
-            self.end_headers()
             try:
                 reply(self.wfile)
             except OSError:
@@ -621,20 +619,44 @@ def _verdict(**extra):
     return {"owner": "Mallory", "acceptable": True, "score": 0.5, "reason": "ok", **extra}
 
 
-def _trickle(w):
-    for byte in json.dumps(_verdict()).encode():
-        w.write(bytes([byte]))
+OK = b"HTTP/1.0 200 OK\r\n\r\n"
+
+
+def _slowly(w, chunks, gap=0.05):
+    for chunk in chunks:
+        w.write(chunk)
         w.flush()
-        threading.Event().wait(0.05)
+        threading.Event().wait(gap)
+
+
+def _bytes(data):
+    return [bytes([b]) for b in data]
+
+
+def _trickle(w):
+    w.write(OK)
+    _slowly(w, _bytes(json.dumps(_verdict()).encode()))
+
+
+def _trickled_header(w):
+    _slowly(w, _bytes(b"HTTP/1.0 200 OK\r\nX-Slow: " + b"a" * 40 + b"\r\n\r\n"))
+    w.write(json.dumps(_verdict()).encode())
+
+
+def _endless_continue(w):
+    _slowly(w, [b"HTTP/1.1 100 Continue\r\n\r\n"] * 40, gap=0.1)
+    w.write(OK + json.dumps(_verdict()).encode())
 
 
 @pytest.mark.parametrize("reply", [
     _trickle,
-    lambda w: w.write(json.dumps(_verdict()).encode() + b" " * 100_000),
-    lambda w: w.write(json.dumps(_verdict(sig="\ud800")).encode()),
-    lambda w: w.write(json.dumps(_verdict(score=10 ** 400)).encode()),
-    lambda w: w.write(b"[" * 10_000 + b"]" * 10_000),
-], ids=["trickle", "oversized", "surrogate", "huge-score", "deep-nest"])
+    _trickled_header,
+    _endless_continue,
+    lambda w: w.write(OK + json.dumps(_verdict()).encode() + b" " * 100_000),
+    lambda w: w.write(OK + json.dumps(_verdict(sig="\ud800")).encode()),
+    lambda w: w.write(OK + json.dumps(_verdict(score=10 ** 400)).encode()),
+    lambda w: w.write(OK + b"[" * 10_000 + b"]" * 10_000),
+], ids=["trickle", "trickled-header", "endless-continue", "oversized", "surrogate", "huge-score", "deep-nest"])
 def test_hostile_reply_is_refused_with_value_error(reply):
     httpd = _fake_bot(reply)
     try:
