@@ -83,6 +83,7 @@ def test_token_for_an_unlisted_url_is_refused(bot):
     "http://bot.example", "HTTP://bot.example", "http://192.168.1.5:8101", "http://0.0.0.0:8101",
     "http://127.0.0.1.evil.example", "http://localhost.evil.example", "http://127.0.0.1@evil.example",
     "http://evil.example@127.0.0.1", "http://[::1%5D.evil.example]", "ftp://127.0.0.1", "127.0.0.1:8101",
+    "http://127.0.0.1:x.evil.example:80", "http://localhost:x.evil.example:80", "http://[::1]:x.evil.example:80",
 ])
 def test_token_is_not_sent_in_clear(sent, url):
     with pytest.raises(ValueError):
@@ -109,3 +110,17 @@ def test_loopback_token_does_not_go_to_a_configured_proxy(bot, monkeypatch):
                         urllib.request.build_opener(urllib.request.ProxyHandler({"http": proxy})))
     RemoteAgent(url, token="secret")
     assert (seen, proxy_seen) == (["Bearer secret"], [])
+
+
+def test_a_swapped_dict_does_not_print_the_token(bot):
+    url, seen = bot()
+    with pytest.raises(ValueError, match="not in urls") as e:
+        discover([url], token={"SECRET": url})
+    assert "SECRET" not in str(e.value) and seen == []
+
+
+@pytest.mark.parametrize("token", ["SECRET\n", "SEC RET", "SECRET\u00e9"])
+def test_a_malformed_token_is_refused_without_printing_it(sent, token):
+    with pytest.raises(ValueError, match="printable") as e:
+        RemoteAgent("https://bot.example", token=token)
+    assert "SEC" not in str(e.value) and sent == []
