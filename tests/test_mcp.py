@@ -129,6 +129,8 @@ def test_tools_list_names_and_schemas():
     assert spec_schema["properties"]["parties"]["maxItems"] == mcp.MAX_PARTIES
     value_schema = spec_schema["properties"]["parties"]["items"]["properties"]["hard"]["items"]["properties"]["value"]
     assert value_schema["maxItems"] == mcp.MAX_CONSTRAINT_VALUES
+    party_schema = spec_schema["properties"]["parties"]["items"]["properties"]
+    assert party_schema["hard"]["maxItems"] == party_schema["utility"]["maxItems"] == mcp.MAX_PARTY_TERMS
     utility = spec_schema["properties"]["parties"]["items"]["properties"]["utility"]["items"]
     assert "[0, 1]" not in utility["description"], "spec.py never clamps; negative weights leave that range"
 
@@ -160,6 +162,11 @@ def test_decide_names_a_missing_spec_field_instead_of_leaking_a_keyerror(recipe)
         assert needle in text and "KeyError" not in text
 
 
+def _terms(n):
+    return {"hard": [{"attr": "id", "op": "!=", "value": "none"}] * n,
+            "utility": [{"attr": "id", "prefer": "0"}] * n}
+
+
 def _oversized_specs(recipe):
     """One spec per bound: a real recipe stretched past exactly one limit."""
     option, party = recipe["options"][0], recipe["parties"][0]
@@ -174,7 +181,9 @@ def _oversized_specs(recipe):
                                    "value": list(range(mcp.MAX_CONSTRAINT_VALUES + 1))}])
     too_long_value = dict(recipe, parties=[long_list])
     return {"options": too_many_options, "parties": too_many_parties,
-            "product": too_big_product, "value_list": too_long_value}
+            "product": too_big_product, "value_list": too_long_value,
+            **{key: dict(recipe, parties=[dict(party, **{key: _terms(mcp.MAX_PARTY_TERMS + 1)[key]})])
+               for key in ("hard", "utility")}}
 
 
 def test_oversized_spec_is_refused_before_it_runs(recipe):
@@ -191,7 +200,7 @@ def test_oversized_spec_is_refused_before_it_runs(recipe):
     assert elapsed < 5, f"refusal must be cheap, took {elapsed:.1f}s"
     # the largest spec that passes every bound still runs
     limit_ok = dict(recipe, options=[dict(recipe["options"][0], id=str(i)) for i in range(mcp.MAX_OPTIONS)],
-                    parties=[dict(recipe["parties"][0], owner=str(i))
+                    parties=[dict(recipe["parties"][0], owner=str(i), **_terms(mcp.MAX_PARTY_TERMS))
                              for i in range(mcp.MAX_PRODUCT // mcp.MAX_OPTIONS)])
     replies, _ = _talk([INIT, _call("parley_decide", {"spec": limit_ok})])
     assert replies[-1]["result"]["isError"] is False

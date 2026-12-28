@@ -132,6 +132,15 @@ def test_an_attribute_stated_twice_is_not_judged(text):
     assert extract_option([{"role": "user", "content": text}]) is None
 
 
+@pytest.mark.parametrize("text", [
+    '{"heir2": NaN}', '{"heir2": Infinity}', '{"heir2": 1e400}', '{"heir2": [-1e400]}',
+    "heir2=nan", "heir2=inf", "heir2=-Infinity", "heir2=1e400",
+    '{"heir2": NaN, "note": "heir2=50 "}',  # refused JSON must not be re-read as tokens
+])
+def test_a_non_finite_number_is_not_judged(text):
+    assert extract_option([{"role": "user", "content": text}]) is None
+
+
 @pytest.mark.parametrize("headers", [
     {"Host": "attacker.example"},
     {"Origin": "https://attacker.example"},
