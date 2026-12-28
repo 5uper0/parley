@@ -18,6 +18,8 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- Site: the consent banner on the demo names Microsoft Clarity too. One answer covers every page, so an
+  Accept given there also loaded Clarity elsewhere. Everyone is asked once more.
 - `DecisionSpec.from_dict` and `parley_decide` refuse `options` that is not a list of objects (a
   string or an object skipped the size limits and lost its attributes), and `parley_decide` limits
   an owner name to 100 characters. `SheetDraft.review()` lists the claims that will be shared, so

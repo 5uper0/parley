@@ -4,7 +4,7 @@
   var GA = self.getAttribute("data-ga") || "";
   var CL = self.getAttribute("data-clarity") || "";
   if (!GA && !CL) return;
-  var KEY = "parley-consent";
+  var STORE_NAME = "parley-consent-v2";
   var PROD = location.hostname === "parleyprotocol.com";
   var granted = false;
   var T = {
@@ -13,18 +13,12 @@
     uk: { label: "Згода на аналітику", text: "Цей сайт може використовувати Google Analytics і Microsoft Clarity, щоб рахувати візити й бачити, як користуються сторінками. Без вашої згоди нічого не завантажується і cookies не ставляться.", more: "Конфіденційність (англійською)", reject: "Відхилити", accept: "Прийняти" }
   };
   var L = T[(document.documentElement.lang || "en").slice(0, 2)] || T.en;
-  if (!CL) {
-    L = Object.assign({}, L, {
-      text: L.text.replace(" and Microsoft Clarity", "").replace(" y Microsoft Clarity", "").replace(" і Microsoft Clarity", "")
-    });
-  }
-
   window.gtag = function () {
     if (granted && GA) (window.dataLayer = window.dataLayer || []).push(arguments);
   };
 
-  function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  function store(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  function stored() { try { return localStorage.getItem(STORE_NAME); } catch (e) { return null; } }
+  function store(v) { try { localStorage.setItem(STORE_NAME, v); } catch (e) {} }
 
   function load() {
     if (!PROD || granted) return;
