@@ -342,7 +342,7 @@ def main(argv: Optional[list] = None) -> int:
                 roster = json.load(fh)
             if not isinstance(roster, dict):
                 raise ValueError("roster must be a JSON object")
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, RecursionError) as exc:
             print(f"cannot read roster: {exc}", file=sys.stderr)
             return 2
     try:
@@ -351,8 +351,13 @@ def main(argv: Optional[list] = None) -> int:
     except (OSError, ValueError, RecursionError) as exc:
         print(f"cannot read receipt: {exc}", file=sys.stderr)
         return 2
-    report = verify(receipt, roster=roster)
-    sys.stdout.write(render(report).encode("utf-8", "backslashreplace").decode("utf-8"))
+    try:
+        report = verify(receipt, roster=roster)
+        text = render(report)
+    except RecursionError as exc:  # one nesting depth on 3.11 parses but cannot be re-hashed
+        print(f"cannot read receipt: {exc}", file=sys.stderr)
+        return 2
+    sys.stdout.write(text.encode("utf-8", "backslashreplace").decode("utf-8"))
     return 0 if report["ok"] else 1
 
 
