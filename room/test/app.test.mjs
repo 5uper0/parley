@@ -122,9 +122,10 @@ test("the waiting screen survives failed polls and stops when the room is gone",
     assert.ok(app.text.includes(t.waitTitle), app.text);
     intercept = null;
   }
-  const kept = rooms.get(room.id);
-  rooms.delete(room.id);
+  await poll();
+  await until(() => timers.length, "a poll before the edge page");
+  intercept = () => new Response("<html>", { status: 404 }); // a 4xx is final even without JSON
   await poll(); await shows(t.err);
   assert.equal(timers.length, 0);
-  rooms.set(room.id, kept);
+  intercept = null;
 });

@@ -21,7 +21,7 @@ export async function restoreDevice(privateJwk) {
 
 async function call(fetchFn, base, method, path, body) {
   const res = await fetchFn(`${base}${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body) });
-  const data = await res.json();
+  const data = await res.json().catch((e) => { throw Object.assign(e, { status: res.status }); }); // an HTML 404 is permanent too
   return { ok: res.ok, status: res.status, data };
 }
 
