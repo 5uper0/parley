@@ -73,8 +73,8 @@ omitted.
 
 ### Security
 - Room relay: junk submissions sent under another person's name can no longer lock that person out; a
-  correctly signed answer always gets through. Request bodies over 64 KB are refused while reading,
-  not after the whole body is in memory.
+  correctly signed answer always gets through. A stalled upload no longer holds up the
+  room. Request bodies over 64 KB are refused while reading, not after the whole body is in memory.
 - `RemoteAgent` refuses HTTP redirects (any 3xx raises `HTTPError`), so a bot can no longer move
   the bearer token to another host. A bot behind a redirect must be given its final URL.
 - The LLM calls in `http_elicitor` and the voice negotiator refuse redirects too, so the API key

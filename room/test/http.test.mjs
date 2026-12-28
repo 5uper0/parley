@@ -107,6 +107,26 @@ test("P2: overlapping requests do not overwrite each other (serialHandler)", asy
   assert.equal(stored.badStamps.ana.length, 2, "both bad attempts counted");
 });
 
+test("P4: a stalled upload does not hold up the room: a valid answer still gets 200", async () => {
+  const s = mkStore(), h = serialHandler(), options = [{ slot: "sat" }];
+  const made = await (await h(req("POST", { options, owners: ["ana", "ben"] }), "", s)).json();
+  const kp = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const j = await (await h(req("POST", { owner: "ana", pubkey_hex: hex(await crypto.subtle.exportKey("raw", kp.publicKey)), token: made.tokens.ana }), "/join", s)).json();
+  const v = verdictFor({ owner: "ana", hard: [], utility: [] }, options[0]);
+  const sig = hex(await crypto.subtle.sign({ name: "Ed25519" }, kp.privateKey,
+    verdictPayload({ option: options[0], owner: "ana", ...v, session: j.session, nonce: j.nonces[0] })));
+  let upload;
+  const stalled = h(new Request("https://x/", { method: "POST", duplex: "half",
+    body: new ReadableStream({ start(c) { upload = c; c.enqueue(new Uint8Array(1)); } }) }), "/verdicts", s);
+  let timer;
+  const answer = h(req("POST", { owner: "ana", verdicts: [{ acceptable: v.acceptable, score: v.score, reason: v.reason, sig }] }), "/verdicts", s);
+  const status = await Promise.race([answer.then((r) => r.status), new Promise((r) => { timer = setTimeout(r, 1000, "stalled"); })]);
+  clearTimeout(timer);
+  upload.error(new Error("client gone"));                                                       // an aborted upload is an error answer, not a crash
+  assert.equal((await stalled).status, 500);
+  assert.equal(status, 200);
+});
+
 test("P0: knowing a name is not enough: join needs the person's token; tokens are not in the public view", async () => {
   const s = mkStore();
   const made = await (await handle(req("POST", { options: [{ a: 1 }], owners: ["ann", "bob"] }), "", s)).json();
