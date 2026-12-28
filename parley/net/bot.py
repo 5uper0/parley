@@ -139,7 +139,7 @@ def _make_handler(agent, identity, auth_token, limiter):
             except UtilityError:  # NaN can only come from the sheet: the body parser refuses NaN/Infinity
                 self._send(500, {"error": "internal error"})
                 return
-            except (KeyError, ValueError, TypeError, OverflowError, RecursionError):
+            except Exception:  # a predicate is owner code; a traceback would print its source
                 self._send(400, {"error": "invalid option"})
                 return
             out = {"owner": v.owner, "acceptable": v.acceptable,
