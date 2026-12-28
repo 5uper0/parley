@@ -296,3 +296,4 @@ def test_only_a_boolean_true_is_a_yes(answer):
 def test_an_emptied_record_fails_a_pinned_roster():
     t = Transcript.from_dict({"entries": [], "result": {"status": "deadlock", "decision": None}})
     assert verify_outcome(t, expected_owners=["ana", "bob"]) is False
+    assert verify_outcome(t, expected_owners=["ana", "bob"], expected_options=[]) is True

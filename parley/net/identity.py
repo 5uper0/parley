@@ -95,9 +95,12 @@ def verify_acceptance(acceptance, roster=None) -> bool:
     if roster is not None and _norm(roster.get(acceptance.owner)) != _norm(acceptance.pubkey_hex):
         return False  # R1: the key must be the one this owner pinned at join, not one the host minted
     card = AgentCard(owner=acceptance.owner, pubkey_hex=acceptance.pubkey_hex)
-    payload = acceptance_payload(acceptance.owner, acceptance.decision,
-                                 acceptance.transcript_hash, acceptance.accepted)
-    return card.verify(payload, acceptance.sig)
+    try:
+        payload = acceptance_payload(acceptance.owner, acceptance.decision,
+                                     acceptance.transcript_hash, acceptance.accepted)
+        return card.verify(payload, acceptance.sig)
+    except (TypeError, ValueError, RecursionError):
+        return False  # a payload that cannot be encoded was never signed
 
 
 def verify_transcript(transcript, require_signed: bool = False, expected_session=None,
@@ -137,7 +140,7 @@ def verify_transcript(transcript, require_signed: bool = False, expected_session
     if roster is not None or expected_session is not None:
         require_signed = True  # a pin or a session binding on an unsigned verdict binds nothing
     roster = {o: _norm(k) for o, k in roster.items()} if roster is not None else None
-    if require_signed and not transcript.entries:
+    if require_signed and not (transcript.entries and all(e["verdicts"] for e in transcript.entries)):
         return False
     seen_nonces = set()
     key_of, owners_of = {}, {}

@@ -78,6 +78,14 @@ def verify(receipt: Any, roster=None) -> dict:
     if missing:
         errors.append(f"receipt is missing required field(s): {', '.join(missing)}")
         return report
+    if not all(isinstance(receipt[k], str) for k in ("title", "status", "transcript_hash")):
+        errors.append("title, status and transcript_hash must be strings")
+        return report
+    try:
+        json.dumps(receipt["decision"])
+    except RecursionError:
+        errors.append("decision is nested too deep")
+        return report
     report["title"], report["status"] = receipt["title"], receipt["status"]
     report["decision"] = receipt["decision"]
 
@@ -209,7 +217,7 @@ def verify(receipt: Any, roster=None) -> dict:
                 if (crypto is not None and all_signed) else None)
     unanimous = agreement(transcript, accs, verifier=verifier,
                           participants=set(participants) if roster_ok else None)
-    unanimous_ok = unanimous == receipt["unanimous_acceptance"]
+    unanimous_ok = unanimous is receipt["unanimous_acceptance"]
     report["unanimous"] = {"recomputed": unanimous, "claimed": receipt["unanimous_acceptance"],
                            "with_signatures": verifier is not None, "ok": unanimous_ok}
     if not unanimous_ok:

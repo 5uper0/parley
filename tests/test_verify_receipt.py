@@ -343,7 +343,7 @@ def test_one_is_not_true_in_the_announced_decision(where):
 @pytest.mark.parametrize("mutate", [
     lambda r: r["acceptances"][0].update(accepted="no"),
     lambda r: r["acceptances"][0].update(owner=["Ana"]),
-    lambda r: r["transcript"]["entries"][0]["verdicts"][0].update(pubkey_hex=["x"]),
+    lambda r: r["transcript"]["entries"][0]["verdicts"][0].update(sig="aa" * 64, pubkey_hex=["x"]),
     lambda r: r.update(participants=5),
     lambda r: r.update(title="\ud800"),
 ], ids=["accepted-string", "owner-list", "key-list", "participants-int", "surrogate-title"])
@@ -357,3 +357,49 @@ def test_a_hostile_receipt_fails_without_a_traceback(tmp_path, mutate):
     run = subprocess.run([sys.executable, SCRIPT, str(path), "--roster", str(roster)],
                          capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=ROOT))
     assert run.returncode == 1 and "Traceback" not in run.stderr, run.stderr
+
+
+@pytest.mark.parametrize("field,value", [
+    ("decision", "\ud800"), ("decision", {"__tuple__": [1]}), ("owner", "\ud800"),
+    ("accepted", True),
+], ids=["surrogate-decision", "reserved-tag", "surrogate-owner", "bad-signature"])
+def test_a_hostile_signed_acceptance_is_false_not_a_crash(field, value):
+    pytest.importorskip("nacl")
+    from parley.net.identity import verify_acceptance
+    from parley.ratify import Acceptance
+    raw = dict(owner="Ana", decision=1, transcript_hash="h", accepted=True, sig="aa" * 64, pubkey_hex="bb" * 32)
+    raw[field] = value
+    assert verify_acceptance(Acceptance(**raw)) is False
+
+
+@pytest.mark.parametrize("field", ["title", "status", "transcript_hash", "decision"])
+def test_a_non_string_heading_field_fails_cleanly(field):
+    receipt = _receipt()
+    deep = []
+    for _ in range(100_000):
+        deep = [deep]
+    receipt[field] = deep
+    report = vr.verify(receipt)
+    assert report["ok"] is False
+    vr.render(report)
+
+
+def test_a_number_is_not_a_unanimity_claim():
+    receipt = _receipt()
+    receipt["unanimous_acceptance"] = 1
+    assert vr.verify(receipt)["ok"] is False
+
+
+@pytest.mark.parametrize("entries", [[], [{"option": 1, "verdicts": []}]], ids=["no-entries", "no-verdicts"])
+def test_a_record_nobody_signed_fails_a_signature_demand(entries):
+    pytest.importorskip("nacl")
+    from parley.net.identity import verify_transcript
+    t = Transcript.from_dict({"entries": entries, "result": {"status": "deadlock", "decision": None}})
+    assert verify_transcript(t, require_signed=True) is False
+
+
+@pytest.mark.parametrize("key", ["sig", "pubkey_hex"])
+def test_a_non_string_signature_field_is_refused_on_load(key):
+    verdict = {"owner": "a", "acceptable": True, "score": 1, "reason": "ok", "sig": None, "pubkey_hex": None, key: ["x"]}
+    with pytest.raises(ValueError):
+        Transcript.from_dict({"entries": [{"option": 1, "verdicts": [verdict]}], "result": None})
