@@ -14,7 +14,7 @@
     {"owner": "Hermana menor", "hard": [{"attr": "hipoteca", "op": "==", "value": false}], "utility": [{"attr": "conserva", "direction": "higher", "lo": 0, "hi": 1}, {"attr": "precio", "direction": "higher", "lo": 70, "hi": 100}]}
   ],
   "presentation": {
-    "situation": "Tres hermanos heredan un piso en Valencia. Ninguno quiere decir en voz alta cuánto le urge o cuánto le importa cada cosa. Este caso es inventado: no es una familia real.",
+    "situation": "Tres hermanos heredan un piso en Valencia. Ninguno quiere decir en voz alta cuánto le urge o cuánto le importa cada cosa. Este caso es inventado.",
     "parties": {
       "Hermana mayor": {"blurb": "necesita cobrar su parte pronto", "redlines": ["cobrar en seis meses o menos"]},
       "Hermano":       {"blurb": "no quiere malvender el piso", "redlines": ["no vender por debajo del 90% del precio de mercado"]},

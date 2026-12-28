@@ -12,7 +12,7 @@
     {"owner": "Novelty", "hard": [], "utility": [{"attr": "novelty", "direction": "higher", "lo": 0, "hi": 9}]}
   ],
   "presentation": {
-    "situation": "A grant committee has a shortlist of proposals and one pot of money. Three reviewers care about different things, and nobody wants to just wave through the flashiest pitch.",
+    "situation": "A grant committee has a shortlist and one pot of money. Three reviewers care about different things, and nobody wants to wave through the flashiest pitch.",
     "parties": {
       "Impact":  {"blurb": "wants the proposal that helps the most people", "redlines": []},
       "Budget":  {"blurb": "won't approve spending that hasn't been reviewed", "redlines": ["every proposal must go through review before funding"]},
