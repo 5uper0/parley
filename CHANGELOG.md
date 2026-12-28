@@ -44,6 +44,8 @@ omitted.
   cap. A slow honest bot whose phases only fit the timeout one by one is now refused.
 - `verify_outcome` accepts `expected_options`. Only boolean `true` counts as an accepted
   ratification, and a record nobody signed no longer passes a roster or signature demand.
+- `examples/five_minute_run.py` no longer crashes with `KeyError: 'owners_found'` on the PyPI 0.2.1
+  release, whose receipt check does not report owners.
 - `verify-receipt.py` fails cleanly on hostile receipts, and the Room page refuses an out-of-range
   verdict.
 - The welfare tie-break adds scores exactly (`math.fsum`), so Python 3.11, 3.12+ and the Room

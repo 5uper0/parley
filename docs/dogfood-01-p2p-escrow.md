@@ -10,7 +10,7 @@
 A peer-to-peer marketplace escrow dispute, the exact shape our first ICP lives in. Money is locked
 in escrow; three parties with **conflicting, private** interests must reach one outcome:
 
-| Party | Private interest (never revealed to the others) |
+| Party | Private interest (the sheet is not shared; the scores are in the record) |
 |---|---|
 | **Buyer** | wants the refund, utility rises with their share |
 | **Seller** | wants the release, utility rises with their share |
@@ -44,29 +44,30 @@ Three things happened that are **enforced in code, not by an LLM's goodwill**:
 2. **The floor was lifted (Rawlsian max-min).** Both one-sided payouts (0/100, 100/0) leave the
    losing party at floor **0.0**. The 50/50 split lifts the least-happy party to **0.5**, so the
    engine picks it. Not majority vote; the *least-happy participant* is maximized.
-3. **Every party can prove they weren't betrayed.** Each replays their **own private sheet** against
-   the final decision locally (`verify_non_betrayal`), all three return ✓, and the whole record is
-   a tamper-evident SHA-256 transcript anyone can re-hash. No red line was crossed; nobody has to
-   trust the coordinator.
+3. **Every party can check their own red lines.** Each replays their **own private sheet** against
+   the final decision locally (`verify_non_betrayal`), and all three return ✓. Buyer and Seller set
+   no hard limits in this recipe, so their check passes for any decision; only the Platform's tests
+   something. The record is a tamper-evident SHA-256 transcript anyone can re-hash. It is unsigned,
+   so it does not prove who gave each verdict.
 
 ## "This is better because…" (the articulation gate #1 asks for)
 
 Framed per party, against the status quo they actually use today (a human arbitrator, a Discord mod,
 or an on-chain vote):
 
-- **Buyer / Seller:** *"I never had to show the other side my real bottom line, and I can check,
-  mathematically, on my own machine, that the outcome didn't cross my hard limit. A human mediator
-  asks me to reveal my position and then I just have to trust them."*
+- **Buyer / Seller:** *"I never had to hand over my preference sheet. The record does show my score for
+  each option I accept. I set no hard limit here; if I had, I could check on my own machine that the
+  outcome didn't cross it. With a human mediator I just have to trust them."*
 - **Platform:** *"My compliance red line (evidence review) is enforced in code, it literally cannot
-  be traded away in a negotiation, and I have a signed, re-hashable receipt for the auditor. Today
+  be traded away in a negotiation, and I have an unsigned, re-hashable receipt for the auditor. Today
   that guarantee is a policy doc and a hope."*
 - **Why not on-chain?** No token, no gas, self-hosted, and the losing side can take the same
   transcript to an offline arbitrator. The crypto answer to agent-trust collapsed 89–99.7%; the
   durable need is the **trust primitive**, decoupled from tokens.
 
 **The one-liner:** *Doodle/Slack/a human broker give you an outcome. Parley gives you an outcome plus
-a proof, that no one's red line was crossed and the least-happy party was lifted, that each side
-verifies privately, without revealing their hand.*
+a record: each side can check privately that its own red lines held, and anyone can recompute from
+the recorded scores that the least-happy party was lifted. The sheets are not shared; the scores are.*
 
 ## Honest caveat + what the real dogfood adds
 

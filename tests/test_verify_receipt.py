@@ -270,7 +270,7 @@ def test_a_signed_receipt_is_not_called_verified_without_pynacl(monkeypatch):
     report = vr.verify(data)
     assert report["ok"] is False
     assert {a["signature"] for a in report["acceptances"]} == {"unchecked"}
-    assert any("parley[crypto]" in e for e in report["errors"])
+    assert any("parley-consensus[crypto]" in e for e in report["errors"])
 
 
 # --- what the output says ------------------------------------------------------------------

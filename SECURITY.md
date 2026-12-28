@@ -21,7 +21,10 @@ Things we especially want to hear about:
 ## Scope & maturity
 
 This is a **v0**. The net layer is hardened against the demonstrated attacks (Ed25519-signed
-verdicts, bearer auth, rate limiting, input validation). Known limits we already disclose (so a
+verdicts, bearer auth, rate limiting, input validation). Auth and rate limiting are opt-in:
+`python -m parley.net.bot` uses auth only when `PARLEY_TOKEN` is set and never rate-limits; to limit
+requests, pass `rate_limit=(max, seconds)` to `serve()`. Without a token a bot listens on loopback
+only, where any local process can still query it. Known limits we already disclose (so a
 report on one of these is a confirmation, not a surprise, but a *working exploit or a sharper
 framing* is still welcome):
 
@@ -31,8 +34,9 @@ framing* is still welcome):
   check exists but is opt-in: `verify_transcript(roster={owner: pubkey})`, `verify_acceptance(roster=)`
   and `scripts/verify-receipt.py --roster file.json` reject any key other than the one each owner pinned
   at join, out of band from the host (a roster read from the receipt binds nothing); a roster also
-  requires every verdict and acceptance to be signed. Without a roster, one key standing for two owners,
-  or one owner using two keys, fails; nothing more. One client-side piece
+  requires every verdict and acceptance to be signed. Without a roster, `verify_transcript` also fails a
+  record where one key signs verdicts for two owners, or one owner's verdicts use two keys; it checks
+  nothing more about who holds a key. One client-side piece
   is in: when a bot's `/card` advertises a key, `RemoteAgent` refuses any `/consider` reply that
   lacks a signature or carries a different key. The client checks that a signature is present
   under the card's key; whether the signature is valid is checked by

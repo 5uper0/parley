@@ -55,7 +55,7 @@ def main() -> int:
                                  "expected_owners": [s.owner for s in sheets]})
     print("3. verify receipt: hash match =", check["match"],
           "| max-min recomputed from verdicts =", check["max_min_verified"],
-          "| owners =", check["owners_found"])
+          "| owners =", check.get("owners_found", "(not reported by this version)"))
 
     # Flip the first recorded red-line verdict to acceptable. Any edit must break the hash.
     forged = json.loads(json.dumps(record))
