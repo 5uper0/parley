@@ -95,3 +95,15 @@ def test_brain_loop_is_bounded_when_the_model_keeps_calling_the_tool():
     reply = brain.respond([{"role": "user", "content": "hmm"}], sheet, options_hint=options, transport=t)
     assert reply == "I need a moment — could you restate your proposal?"
     assert len(t.sent) == brain.MAX_TOOL_ROUNDS  # stopped at the bound
+
+
+def test_brain_refuses_a_duplicate_key_in_tool_arguments():
+    sheet, options = _sheet_and_options()
+    call = _tool_call({})
+    call["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"] = (
+        '{"option": {"heir2": 10, "heir2": 40}}')
+    t = _Transport([call, _final("Say each figure once, please.")])
+    assert brain.respond([{"role": "user", "content": "deal?"}], sheet,
+                         options_hint=options, transport=t) == "Say each figure once, please."
+    tool_msg = next(m for m in t.sent[1]["messages"] if m.get("role") == "tool")
+    assert json.loads(tool_msg["content"]) == {"error": "invalid arguments"}  # nothing was judged

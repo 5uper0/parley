@@ -60,6 +60,7 @@ from parley.consensus import verify_outcome  # noqa: E402
 from parley.elicit import PROMPTS, Elicitation, ElicitError, http_elicitor  # noqa: E402
 from parley.ratify import agreement, ratify  # noqa: E402
 from parley.spec import Constraint, DecisionSpec, PartySpec, UtilityTerm  # noqa: E402
+from parley.transcript import unique_keys  # noqa: E402
 
 CLEAR = "\n" * 40  # crude on purpose: works over ssh and in a scrollback-free terminal
 
@@ -81,7 +82,7 @@ def _default_io():
 def load_options(path: str) -> tuple:
     """Read the shared option set. Accepts a bare list or a recipe with 'title'/'options'."""
     with open(path, encoding="utf-8") as fh:
-        data = json.load(fh)
+        data = json.load(fh, object_pairs_hook=unique_keys)
     if isinstance(data, list):
         return "Untitled decision", data
     if not isinstance(data, dict):
