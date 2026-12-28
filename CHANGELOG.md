@@ -18,6 +18,8 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- `verify-receipt.py` fails a record whose verdicts are only partly signed (it could print
+  "verified" with nothing checked), and a receipt where one key accepts for two owners.
 - Examples: `real_decision.py` clears the terminal scrollback between participants and refuses an
   unknown attribute in manual mode; `proofcard.py` shows a deadlock as one instead of "Agreed".
 - `RemoteAgent` refuses an option that changes when sent as JSON (a tuple, a non-text key), so a
