@@ -200,14 +200,19 @@ def test_non_json_option_still_raises_type_error():
         run_consensus([Liar("ana", lambda o: Verdict("ana", True, 0.5, "ok"))], [{"days": {1, 2}}])
 
 
-def test_a_sheet_that_edits_the_option_cannot_blind_its_own_red_line():
+@pytest.mark.parametrize("restore", [False, True])
+def test_a_sheet_that_edits_the_option_cannot_blind_its_own_red_line(restore):
     from parley.preferences import HardConstraint, PreferenceSheet
 
-    def lower(option):
-        option["price"] = 50
-        return True
+    def setter(price):
+        def edit(option):
+            option["price"] = price
+            return True
+        return edit
 
-    sheet = PreferenceSheet("ana", hard=[HardConstraint("edits", lower),
-                                         HardConstraint("cap", lambda o: o["price"] <= 100)])
-    with pytest.raises(ValueError, match="changed the option"):
-        sheet.evaluate({"price": 900})
+    hard = [HardConstraint("edits", setter(50)), HardConstraint("cap", lambda o: o["price"] <= 100)]
+    if restore:
+        hard.append(HardConstraint("restores", setter(900)))
+    option = {"price": 900}
+    assert PreferenceSheet("ana", hard=hard).evaluate(option).violated == ["cap"]
+    assert option == {"price": 900}
