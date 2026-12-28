@@ -30,7 +30,24 @@ export function verdictPayload({ option, owner, acceptable, score, reason, sessi
   }));
 }
 
-async function verifySig(pubkeyHex, payload, sigHex) {
+const isHex = (s, len) => typeof s === "string" && s.length === len && HEX.test(s);
+
+// WebCrypto accepts points that libsodium (the Python side) refuses. With a small-order key anyone can
+// sign, so refuse those five y values and every y >= p. The sign bit is cleared before the lookup.
+const SMALL_ORDER = new Set([
+  "00".repeat(32), "01" + "00".repeat(31), "ec" + "ff".repeat(30) + "7f",
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+]);
+const NON_CANONICAL = /^(?:e[def]|f.)(?:ff){30}7f$/;
+function badPoint(hex) {
+  const y = hex.slice(0, 62) + (parseInt(hex.slice(62), 16) & 0x7f).toString(16).padStart(2, "0");
+  return SMALL_ORDER.has(y) || NON_CANONICAL.test(y);
+}
+
+/** The one signature check, used by the relay and by every phone. */
+export async function verifySig(pubkeyHex, payload, sigHex) {
+  if (!isHex(pubkeyHex, 64) || !isHex(sigHex, 128) || badPoint(pubkeyHex) || badPoint(sigHex.slice(0, 64))) return false;
   try {
     const key = await globalThis.crypto.subtle.importKey(
       "raw", hexToBytes(pubkeyHex), { name: "Ed25519" }, false, ["verify"]);
@@ -38,7 +55,6 @@ async function verifySig(pubkeyHex, payload, sigHex) {
   } catch { return false; }
 }
 
-const isHex = (s, len) => typeof s === "string" && s.length === len && HEX.test(s);
 const isName = (s) => typeof s === "string" && s.length > 0 && s.length <= MAX_NAME;
 
 /** options: non-empty list of JSON objects; owners: distinct names. Option set is fixed here (R4). */

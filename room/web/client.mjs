@@ -1,8 +1,8 @@
 // Device side of the Room: key, join, sign, submit, poll. `fetchFn` is injected so the same code
 // runs in a browser, in Node tests, and against room/relay/http.mjs without a network.
 
-import { verdictFor, chooseFromEntries, canonicalJson, sha256Hex } from "../engine.mjs";
-import { verdictPayload } from "../relay/core.mjs";
+import { verdictFor, chooseFromEntries, canonicalJson, sha256Hex, Fl } from "../engine.mjs";
+import { verdictPayload, verifySig } from "../relay/core.mjs";
 
 const toHex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -122,6 +122,14 @@ async function checkRecord(result, sent, expected) {
   if (await sha256Hex(result.transcript_json) !== result.transcript_hash) return bad("hash");
   const entries = rec.entries;
   if (!Array.isArray(entries) || !entries.length) return bad("record");
+  // the hash covers the raw text, the checks below read the parsed one: both must say the same, and nothing more
+  const known = {
+    entries: entries.map((e) => ({ option: e.option, verdicts: e.verdicts.map((v) => ({
+      owner: v.owner, acceptable: v.acceptable, score: new Fl(v.score), reason: v.reason,
+      sig: v.sig, pubkey_hex: v.pubkey_hex, session: v.session, nonce: v.nonce })) })),
+    result: { status: rec.result.status, decision: rec.result.decision },
+  };
+  if (canonicalJson(known) !== result.transcript_json) return bad("record");
   const seenNonces = new Set();
   const keyOf = {};
   const rosterOwners = Object.keys(result.roster).sort();
@@ -138,7 +146,7 @@ async function checkRecord(result, sent, expected) {
       if (result.roster[v.owner] !== v.pubkey_hex || (keyOf[v.owner] ??= v.pubkey_hex) !== v.pubkey_hex) return bad("roster");
       const payload = verdictPayload({ option: e.option, owner: v.owner, acceptable: v.acceptable, score: v.score,
                                        reason: v.reason, session: v.session, nonce: v.nonce });
-      if (!(await verifyEd25519(v.pubkey_hex, payload, v.sig))) return bad("signature");
+      if (!(await verifySig(v.pubkey_hex, payload, v.sig))) return bad("signature");
     }
   }
   // the option list is the template this page ships, never the relay's say-so
@@ -157,14 +165,6 @@ async function checkRecord(result, sent, expected) {
     }
   }
   return { ok: true };
-}
-
-async function verifyEd25519(pubHex, payload, sigHex) {
-  try {
-    const bytes = (h) => Uint8Array.from(h.match(/../g) || [], (b) => parseInt(b, 16));
-    const key = await globalThis.crypto.subtle.importKey("raw", bytes(pubHex), { name: "Ed25519" }, false, ["verify"]);
-    return await globalThis.crypto.subtle.verify({ name: "Ed25519" }, key, bytes(sigHex), payload);
-  } catch { return false; }
 }
 
 /** Is a record-page response well formed? A malicious relay can send anything; unknown decision ids and prototype keys fail. */
