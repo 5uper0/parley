@@ -20,7 +20,7 @@ omitted.
 ### Fixed
 - One utility item with an absurd number (`lo`/`hi` too far apart, an integer too large for a float,
   an infinite `prefer`) lands in the draft's `rejected` list instead of raising from `draft_sheet`.
-  A red line with such an integer becomes a question to the owner.
+  A `<`, `<=`, `>` or `>=` red line with such an integer becomes a question to the owner.
 - `verify-receipt.py` fails a record whose verdicts are only partly signed (it could print
   "verified" with nothing checked), and a receipt where one key signs for two owners, or one owner uses two keys across verdicts and
   acceptances.
