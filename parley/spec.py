@@ -44,6 +44,15 @@ def _is_number(x: Any) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
+def _kind(x: Any) -> str:
+    """The JSON kind of a value, for the negative operators."""
+    if isinstance(x, bool):
+        return "bool"
+    if _is_number(x):
+        return "number"
+    return "list" if isinstance(x, (list, tuple)) else type(x).__name__
+
+
 def validate_options(options: list) -> None:
     """Fail loudly at load: duplicate ids and non-finite numbers would otherwise show up as a
     silent deadlock or a poisoned score."""
@@ -64,7 +73,8 @@ class Constraint:
     """A red line as data: `option[attr] <op> value` must hold, else the option is rejected.
 
     Missing attribute → fails closed (option not acceptable): a recipe should carry every attr
-    its constraints reference.
+    its constraints reference. `!=` and `not_in` also fail closed on a value of another JSON kind
+    than the limit's: `["nuts"]`, `null` or `"13"` are not proof that a line held.
     """
     attr: str
     op: str
@@ -75,6 +85,11 @@ class Constraint:
         if val is _MISSING:
             return False
         op = self.op
+        if op in ("!=", "not_in"):
+            limits = self.value if op == "not_in" else [self.value]
+            kinds = {_kind(x) for x in limits if x is not None}
+            if kinds and _kind(val) not in kinds:
+                return False
         if op == "==":     return _strict_eq(val, self.value)
         if op == "!=":
             if val == self.value and not _strict_eq(val, self.value):

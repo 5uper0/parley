@@ -110,3 +110,19 @@ def test_a_duplicated_json_key_is_refused_not_overwritten():
             '"hard":[{"attr":"cost","op":"<=","value":700}],"hard":[]}]}')
     with pytest.raises(ValueError, match="duplicate key"):
         DecisionSpec.from_json(text)
+
+
+@pytest.mark.parametrize("op,limit,value", [
+    ("not_in", ["nuts"], ["nuts", "milk"]), ("not_in", ["nuts"], None),
+    ("!=", "nuts", ["nuts"]), ("!=", 13, "13"), ("not_in", [13], "13"),
+])
+def test_a_negative_red_line_refuses_a_value_of_another_kind(op, limit, value):
+    assert Constraint("x", op, limit).check({"x": value}) is False
+
+
+@pytest.mark.parametrize("op,limit,value", [
+    ("!=", 13, 12.5), ("not_in", ["nuts"], "milk"), ("!=", None, "a"), ("not_in", [], 1),
+    ("not_in", [None, "a"], "b"), ("!=", [1], [2]),
+])
+def test_a_negative_red_line_still_passes_a_different_value_of_the_same_kind(op, limit, value):
+    assert Constraint("x", op, limit).check({"x": value}) is True

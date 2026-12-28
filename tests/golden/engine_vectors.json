@@ -4403,6 +4403,109 @@
    }
   },
   {
+   "name": "kinds",
+   "spec": {
+    "title": "edge: a negative red line refuses a value of another kind",
+    "options": [
+     {
+      "id": "list",
+      "v": [
+       "nuts"
+      ],
+      "n": "13"
+     },
+     {
+      "id": "null",
+      "v": null,
+      "n": 13
+     },
+     {
+      "id": "ok",
+      "v": "milk",
+      "n": 12
+     }
+    ],
+    "parties": [
+     {
+      "owner": "P",
+      "hard": [
+       {
+        "attr": "v",
+        "op": "not_in",
+        "value": [
+         "nuts"
+        ]
+       },
+       {
+        "attr": "n",
+        "op": "!=",
+        "value": 13
+       }
+      ],
+      "utility": []
+     }
+    ]
+   },
+   "expected": {
+    "status": "agreed",
+    "decision": {
+     "id": "ok",
+     "v": "milk",
+     "n": 12
+    },
+    "transcript_hash": "cbdf14f5ad7151c0e7279291197acd012a54b4f6b290ce9fb45fd54e73cfcf7a",
+    "entries": [
+     {
+      "option": {
+       "id": "list",
+       "v": [
+        "nuts"
+       ],
+       "n": "13"
+      },
+      "verdicts": [
+       {
+        "owner": "P",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "null",
+       "v": null,
+       "n": 13
+      },
+      "verdicts": [
+       {
+        "owner": "P",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "ok",
+       "v": "milk",
+       "n": 12
+      },
+      "verdicts": [
+       {
+        "owner": "P",
+        "acceptable": true,
+        "score": 0.5,
+        "reason": "ok"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
    "name": "heirs",
    "spec": {
     "title": "three invented heirs, one flat (docs/dogfood-09)",
