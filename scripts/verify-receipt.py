@@ -168,7 +168,7 @@ def verify(receipt: Any, roster=None) -> dict:
         verdict_sigs = "verified"
     else:
         verdict_sigs = "FAILED"
-        errors.append("a signed verdict does not validate against the key it carries")
+        errors.append("some verdicts are unsigned, or a signed verdict does not validate against its key")
     report["verdict_signatures"] = verdict_sigs
 
     accs: list = []
@@ -212,7 +212,7 @@ def verify(receipt: Any, roster=None) -> dict:
 
     keys = {(v["owner"], v["pubkey_hex"].lower()) for v in signed_verdicts
             if isinstance(v.get("pubkey_hex"), str)}
-    keys |= {(a.owner, a.pubkey_hex.lower()) for a in accs if isinstance(a.pubkey_hex, str)}
+    keys |= {(a.owner, a.pubkey_hex.lower()) for a in accs if a.pubkey_hex and isinstance(a.pubkey_hex, str)}
     if any(len({pair[i] for pair in keys}) != len(keys) for i in (0, 1)):
         errors.append("one key signs for two owners, or one owner uses two keys")
         acc_ok = False
