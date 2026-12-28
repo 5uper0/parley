@@ -13,7 +13,6 @@ import argparse
 import dataclasses
 import hmac
 import json
-import math
 import os
 import threading
 import time
@@ -24,24 +23,13 @@ from parley.net.identity import Identity
 from parley.net.loopback import from_web_page, is_loopback as _is_loopback
 from parley.net.profiles import PROFILES
 from parley.preferences import UtilityError
-from parley.transcript import unique_keys
+from parley.transcript import finite_float, reject_constant, unique_keys
 
 MAX_BODY = 4096  # bytes; a legitimate /consider body is ~100 bytes
 # Per-read idle timeout (seconds): a client that goes silent is dropped. It is NOT a total
 # deadline — each socket read gets its own 10s, so a client trickling one byte per read can hold
 # a thread for up to ~MAX_BODY reads. A stall is closed quietly by BaseHTTPRequestHandler.
 REQUEST_TIMEOUT = 10
-
-
-def _reject_constant(name):
-    raise ValueError(f"non-finite JSON constant {name}")
-
-
-def _finite_float(text):
-    value = float(text)  # 1e400 parses to inf without ever being the literal Infinity
-    if not math.isfinite(value):
-        raise ValueError("non-finite JSON number")
-    return value
 
 
 class _RateLimiter:
@@ -126,9 +114,9 @@ def _make_handler(agent, identity, auth_token, limiter):
                 return
             raw = self.rfile.read(length)  # outside the try: a stall closes quietly
             try:
-                data = json.loads(raw or b"{}", parse_constant=_reject_constant,
+                data = json.loads(raw or b"{}", parse_constant=reject_constant,
                                   object_pairs_hook=unique_keys,
-                                  parse_float=_finite_float)
+                                  parse_float=finite_float)
                 option = data["option"]
                 if not isinstance(option, dict):
                     raise ValueError("option must be an object")

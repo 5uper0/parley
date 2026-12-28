@@ -19,6 +19,7 @@ Run (from the repo root, so the `voice` package resolves):
       PARLEY_VOICE_OWNER="Heir 2" python -m voice.gateway
 """
 import json
+import math
 import os
 import re
 import time
@@ -26,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from parley.net.loopback import from_web_page, is_loopback as _is_loopback
 from parley.spec import DecisionSpec
-from parley.transcript import unique_keys
+from parley.transcript import finite_float, reject_constant, unique_keys
 
 MAX_BODY = 64 * 1024  # bound the request body (same discipline as parley/net/bot.py)
 
@@ -51,15 +52,18 @@ def extract_option(messages: list) -> dict | None:
     brace = re.search(r"\{.*\}", text, re.DOTALL)
     if brace:
         try:
-            got = json.loads(brace.group(0), object_pairs_hook=unique_keys)
+            got = json.loads(brace.group(0), object_pairs_hook=unique_keys,
+                             parse_constant=reject_constant, parse_float=finite_float)
             if isinstance(got, dict) and got:
                 return got
         except ValueError:
-            pass
+            return None  # refused JSON must not get a second reading as tokens
     # 2) key=value tokens
     pairs = re.findall(r"([A-Za-z_][\w]*)\s*=\s*([^\s,;]+)", text)
     if pairs and len(pairs) == len({k for k, _ in pairs}):
-        return {k: _coerce(v) for k, v in pairs}
+        got = {k: _coerce(v) for k, v in pairs}
+        if not any(isinstance(v, float) and not math.isfinite(v) for v in got.values()):
+            return got
     return None
 
 

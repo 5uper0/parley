@@ -97,6 +97,8 @@ def test_brain_never_sends_the_sheet():
 @pytest.mark.parametrize("arguments", [
     '{"option": {"heir2": 10, "heir2": 40}}',  # a duplicate key
     '{"option": {"heir2": 40}',                # cut off
+    '{"option": {"heir2": NaN}}', '{"option": {"heir2": Infinity}}',
+    '{"option": {"heir2": 1e400}}', '{"option": {"heir2": 40, "x": [-1e400]}}',
     '{"option": {}}', '{"option": [40]}', "[]", "{}", "",
 ])
 def test_arguments_that_pin_no_option_are_not_judged(arguments):

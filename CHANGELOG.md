@@ -21,6 +21,8 @@ omitted.
 - `run_consensus` raises `ValueError` when an agent's predicate or utility changes an option during
   the run. Before, a price edited from 50 to 900 after another owner approved it was still "agreed",
   and `verify_outcome` returned `True`.
+- The voice negotiator asks again when an option holds `NaN`, `Infinity` or a number too large for a
+  float (`1e400`). Text with braces that is not valid JSON is no longer re-read as `key=value`.
 - `verify-receipt.py` fails a record whose verdicts are only partly signed (it could print
   "verified" with nothing checked), and a receipt where one key signs for two owners, or one owner uses two keys across verdicts and
   acceptances.

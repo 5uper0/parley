@@ -18,7 +18,7 @@ import os
 import urllib.request
 
 from parley.net.client import opener
-from parley.transcript import unique_keys
+from parley.transcript import finite_float, reject_constant, unique_keys
 from voice.policy import CLARIFY, reply_for
 
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
@@ -92,7 +92,8 @@ def respond(messages, sheet, options_hint=None, api_key=None, transport=None):
     if len(calls) != 1 or calls[0].get("function", {}).get("name") != "consider_option":
         return CLARIFY
     try:
-        args = json.loads(calls[0]["function"].get("arguments") or "{}", object_pairs_hook=unique_keys)
+        args = json.loads(calls[0]["function"].get("arguments") or "{}", object_pairs_hook=unique_keys,
+                          parse_constant=reject_constant, parse_float=finite_float)
     except ValueError:
         return CLARIFY
     option = args.get("option") if isinstance(args, dict) else None
