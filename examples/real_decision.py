@@ -63,7 +63,8 @@ from parley.ratify import agreement, ratify  # noqa: E402
 from parley.spec import Constraint, DecisionSpec, PartySpec, UtilityTerm  # noqa: E402
 from parley.transcript import unique_keys  # noqa: E402
 
-CLEAR = "\n" * 40  # crude on purpose: works over ssh and in a scrollback-free terminal
+# Wipes scrollback, screen and cursor; the newlines cover a terminal that ignores ANSI codes.
+CLEAR = "\033[3J\033[2J\033[H" + "\n" * 40
 
 # Mirrors Constraint.check exactly. Kept here so a typo is caught while the person is still
 # at the keyboard, instead of raising from inside the parley.
@@ -131,6 +132,9 @@ def manual_position(ask, say, owner: str, options: list) -> PartySpec:
             say("  need three parts, for example: price <= 500")
             continue
         attr, op, value = parts
+        if attr not in attrs:
+            say(f"  unknown attribute {attr!r}; use one of {', '.join(attrs)}")
+            continue
         if op not in _OPS:
             # Constraint defers operator validation to check time, which would surface as a
             # crash mid-parley rather than here, where the person can retype it.
@@ -157,6 +161,9 @@ def manual_position(ask, say, owner: str, options: list) -> PartySpec:
             say("  need three parts, for example: day Tuesday 2")
             continue
         attr, want, weight = parts
+        if attr not in attrs:
+            say(f"  unknown attribute {attr!r}; use one of {', '.join(attrs)}")
+            continue
         try:
             value = json.loads(want)
         except json.JSONDecodeError:

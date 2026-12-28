@@ -1,7 +1,10 @@
 """The static build is what actually deploys to parleyprotocol.com — keep its output honest."""
 import importlib.util
+import json
 import os
 import sys
+
+import pytest
 
 _ROOT = os.path.dirname(os.path.dirname(__file__))
 _SCRIPT = os.path.join(_ROOT, "scripts", "build-static-demo.py")
@@ -143,3 +146,28 @@ def test_replay_pages_carry_analytics_only_when_an_id_is_set(tmp_path):
     for slug in ("committee", "herencia-hermanos"):
         page = (tmp_path / "off" / "replay" / slug / "index.html").read_text(encoding="utf-8")
         assert "googletagmanager" not in page
+
+
+@pytest.mark.parametrize("lang, row", [("en", "Deadlock"), ("es", "Sin acuerdo")])
+def test_a_deadlock_card_is_not_shown_as_agreed(lang, row):
+    from examples.demo.proofcard import LANGS, card_html
+    from examples.demo.server import run_recipe
+    data = run_recipe(os.path.join(_ROOT, "examples", "demo", "recipe_committee.json"))
+    data["decision"] = None
+    card = card_html(data, lang)
+    assert f"<b>{row}</b>" in card
+    assert LANGS[lang]["agreed"] not in card and "row ok" not in card
+
+
+def test_proofcard_cli_prints_deadlock(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(os.path.join(_ROOT, "examples", "demo"))
+    from examples.demo import proofcard
+    recipe = tmp_path / "stuck.json"
+    recipe.write_text(json.dumps({
+        "title": "Stuck", "options": [{"id": "a", "cost": 9}],
+        "parties": [{"owner": "Ana", "hard": [{"attr": "cost", "op": "<", "value": 1}]},
+                    {"owner": "Bo"}]}))
+    monkeypatch.setattr(sys, "argv", ["proofcard.py", str(recipe), str(tmp_path / "card.html")])
+    proofcard.main()
+    assert "decision=deadlock" in capsys.readouterr().out
+    assert "HONEST DEADLOCK" not in (tmp_path / "card.html").read_text(encoding="utf-8")

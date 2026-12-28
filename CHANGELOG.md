@@ -18,6 +18,8 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- Examples: `real_decision.py` clears the terminal scrollback between participants and refuses an
+  unknown attribute in manual mode; `proofcard.py` shows a deadlock as one instead of "Agreed".
 - `RemoteAgent` refuses an option that changes when sent as JSON (a tuple, a non-text key), so a
   remote red line judges the same option the room records. The demo bot profiles refuse a day they
   do not know, and a bot answers 400 when a predicate raises any error.
