@@ -102,7 +102,7 @@ test("room setup rejects duplicate options, one owner, non-objects", () => {
 
 import { rateAllow, BAD_LIMIT, BAD_WINDOW_MS } from "../relay/core.mjs";
 
-test("P2: one owner is slowed after repeated bad submissions, others and later time are not", async () => {
+test("P4: junk for one owner is slowed, but never blocks that owner's valid answer", async () => {
   const room = createRoom({ options: OPTIONS, owners: ["ana", "ben"] });
   const [a, b] = [await device("ana"), await device("ben")];
   join(room, "ana", a.pub, room.tokens["ana"]); join(room, "ben", b.pub, room.tokens["ben"]);
@@ -110,9 +110,13 @@ test("P2: one owner is slowed after repeated bad submissions, others and later t
   const bad = good.map((v) => ({ ...v, score: 1 }));
   const t0 = 1_000_000;
   for (let i = 0; i < BAD_LIMIT; i++) assert.equal(await code(submit(room, "ana", bad, t0 + i)), "bad-signature");
-  assert.equal(await code(submit(room, "ana", good, t0 + 10)), "locked");
-  await submit(room, "ben", await answer(room, b), t0 + 10);              // ben unaffected
-  await submit(room, "ana", good, t0 + BAD_WINDOW_MS + BAD_LIMIT + 1);    // ana recovers after the window
+  assert.equal(await code(submit(room, "ana", bad, t0 + 10)), "locked");
+  assert.equal(room.badStamps.ana.length, BAD_LIMIT);                     // locked junk adds nothing to stored state
+  assert.equal(await code(submit(room, "ana", bad, t0 + BAD_WINDOW_MS + BAD_LIMIT + 1)), "bad-signature"); // window passed
+  for (let i = 0; i < BAD_LIMIT; i++) await code(submit(room, "ana", bad, t0 + BAD_WINDOW_MS + 10 + i));
+  assert.equal(await code(submit(room, "ana", bad, t0 + BAD_WINDOW_MS + 20)), "locked");
+  await submit(room, "ana", good, t0 + BAD_WINDOW_MS + 20);               // still locked for junk, open for ana's own signature
+  await submit(room, "ben", await answer(room, b), t0 + BAD_WINDOW_MS + 20);
   assert.equal(room.result.status, "agreed");
 });
 

@@ -8,9 +8,24 @@ const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const err = (code, status = 400) => json({ error: code }, status);
 
+/** Reads at most `max` bytes of the body, whatever the headers claim; null if it is longer. */
+export async function readCapped(request, max) {
+  if (!request.body) return "";
+  const reader = request.body.getReader(), parts = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) { await reader.cancel(); return null; }
+    parts.push(value);
+  }
+  return new TextDecoder().decode(Uint8Array.from(parts.flatMap((p) => [...p])));
+}
+
 async function body(request) {
-  const text = await request.text();
-  if (text.length > MAX_BODY) throw new RelayError("too-large");
+  const text = await readCapped(request, MAX_BODY);
+  if (text === null) throw new RelayError("too-large");
   try { return JSON.parse(text); } catch { throw new RelayError("bad-json"); }
 }
 
