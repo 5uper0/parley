@@ -495,7 +495,7 @@ def test_a_malformed_key_stops_before_any_call_and_is_never_printed(tmp_path, mo
 
 
 def test_clear_wipes_the_scrollback_not_only_the_visible_screen():
-    assert rd.CLEAR.startswith("\033[3J\033[2J\033[H")
+    assert rd.CLEAR.index("\033[2J") < rd.CLEAR.index("\033[3J")  # 2J may push the screen into scrollback
 
 
 def test_manual_position_refuses_an_unknown_attribute_and_asks_again():

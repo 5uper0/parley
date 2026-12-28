@@ -64,7 +64,7 @@ from parley.spec import Constraint, DecisionSpec, PartySpec, UtilityTerm  # noqa
 from parley.transcript import unique_keys  # noqa: E402
 
 # Wipes scrollback, screen and cursor; the newlines cover a terminal that ignores ANSI codes.
-CLEAR = "\033[3J\033[2J\033[H" + "\n" * 40
+CLEAR = "\033[H\033[2J\033[3J" + "\n" * 40
 
 # Mirrors Constraint.check exactly. Kept here so a typo is caught while the person is still
 # at the keyboard, instead of raising from inside the parley.
