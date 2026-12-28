@@ -5,6 +5,8 @@ compiles the declarative form into the existing PreferenceSheet/Agent/consensus 
 """
 import json
 
+import pytest
+
 from parley.spec import Constraint, UtilityTerm, PartySpec, DecisionSpec
 
 
@@ -101,3 +103,19 @@ def _kyc_spec():
                   utility=[UtilityTerm("revenue", direction="higher", lo=0, hi=10)]),
     ]
     return DecisionSpec("Onboard a new counterparty", options=options, parties=parties)
+
+
+@pytest.mark.parametrize("op,limit,value", [
+    ("not_in", ["nuts"], ["nuts", "milk"]), ("not_in", ["nuts"], None),
+    ("!=", "nuts", ["nuts"]), ("!=", 13, "13"), ("not_in", [13], "13"),
+])
+def test_a_negative_red_line_refuses_a_value_of_another_kind(op, limit, value):
+    assert Constraint("x", op, limit).check({"x": value}) is False
+
+
+@pytest.mark.parametrize("op,limit,value", [
+    ("!=", 13, 12.5), ("not_in", ["nuts"], "milk"), ("!=", None, "a"), ("not_in", [], 1),
+    ("not_in", [None, "a"], "b"), ("!=", [1], [2]),
+])
+def test_a_negative_red_line_still_passes_a_different_value_of_the_same_kind(op, limit, value):
+    assert Constraint("x", op, limit).check({"x": value}) is True

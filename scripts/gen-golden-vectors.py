@@ -59,6 +59,16 @@ NESTED = {
     ],
 }
 
+KINDS = {
+    "title": "edge: a negative red line refuses a value of another kind",
+    "options": [{"id": "list", "v": ["nuts"], "n": "13"}, {"id": "null", "v": None, "n": 13},
+                {"id": "ok", "v": "milk", "n": 12}],
+    "parties": [
+        {"owner": "P", "hard": [{"attr": "v", "op": "not_in", "value": ["nuts"]},
+                                 {"attr": "n", "op": "!=", "value": 13}], "utility": []},
+    ],
+}
+
 HEIRS = {
     "title": "three invented heirs, one flat (docs/dogfood-09)",
     "options": [
@@ -98,7 +108,7 @@ TIE = {
 def recipe_sources() -> list:
     sources = [(os.path.basename(p), json.load(open(p, encoding="utf-8")))
                for p in sorted(glob.glob(os.path.join(ROOT, "examples", "demo", "recipe_*.json")))]
-    return sources + [("edge", EDGE), ("deadlock", DEADLOCK), ("nested", NESTED), ("heirs", HEIRS), ("tie", TIE)]
+    return sources + [("edge", EDGE), ("deadlock", DEADLOCK), ("nested", NESTED), ("kinds", KINDS), ("heirs", HEIRS), ("tie", TIE)]
 
 
 def stored_sources() -> list:
