@@ -47,6 +47,26 @@ test("bad json, oversize body, unknown path, no room", async () => {
   assert.equal((await handle(req("GET"), "", s)).status, 404);
 });
 
+test("P5: an oversize body is refused without reading it all, on every route that takes one", async () => {
+  const s = mkStore();
+  const big = () => {
+    const st = { chunks: 0, cancelled: false };
+    const body = new ReadableStream({
+      pull(c) { if (++st.chunks > 320) c.close(); else c.enqueue(new Uint8Array(64 * 1024)); }, // 20 MB if read in full
+      cancel() { st.cancelled = true; },
+    });
+    return [st, new Request("https://x/", { method: "POST", body, duplex: "half" })];
+  };
+  const refused = async (path) => {
+    const [st, r] = big();
+    assert.deepEqual(await (await handle(r, path, s)).json(), { error: "too-large" }, path);
+    assert.ok(st.cancelled && st.chunks < 10, `${path}: read ${st.chunks} chunks`);
+  };
+  await refused("");
+  await handle(req("POST", { options: [{ a: 1 }], owners: ["ana", "ben"] }), "", s);
+  for (const path of ["/join", "/reissue", "/verdicts"]) await refused(path);
+});
+
 test("P2: bad-attempt count survives failed requests; locked answers 429", async () => {
   const s = mkStore();
   const options = [{ slot: "sat" }];
@@ -85,6 +105,26 @@ test("P2: overlapping requests do not overwrite each other (serialHandler)", asy
   ]);
   assert.ok(stored.verdicts.ben, "ben's accepted verdict survived the junk requests");
   assert.equal(stored.badStamps.ana.length, 2, "both bad attempts counted");
+});
+
+test("P4: a stalled upload does not hold up the room: a valid answer still gets 200", async () => {
+  const s = mkStore(), h = serialHandler(), options = [{ slot: "sat" }];
+  const made = await (await h(req("POST", { options, owners: ["ana", "ben"] }), "", s)).json();
+  const kp = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const j = await (await h(req("POST", { owner: "ana", pubkey_hex: hex(await crypto.subtle.exportKey("raw", kp.publicKey)), token: made.tokens.ana }), "/join", s)).json();
+  const v = verdictFor({ owner: "ana", hard: [], utility: [] }, options[0]);
+  const sig = hex(await crypto.subtle.sign({ name: "Ed25519" }, kp.privateKey,
+    verdictPayload({ option: options[0], owner: "ana", ...v, session: j.session, nonce: j.nonces[0] })));
+  let upload;
+  const stalled = h(new Request("https://x/", { method: "POST", duplex: "half",
+    body: new ReadableStream({ start(c) { upload = c; c.enqueue(new Uint8Array(1)); } }) }), "/verdicts", s);
+  let timer;
+  const answer = h(req("POST", { owner: "ana", verdicts: [{ acceptable: v.acceptable, score: v.score, reason: v.reason, sig }] }), "/verdicts", s);
+  const status = await Promise.race([answer.then((r) => r.status), new Promise((r) => { timer = setTimeout(r, 1000, "stalled"); })]);
+  clearTimeout(timer);
+  upload.error(new Error("client gone"));                                                       // an aborted upload is an error answer, not a crash
+  assert.equal((await stalled).status, 500);
+  assert.equal(status, 200);
 });
 
 test("P0: knowing a name is not enough: join needs the person's token; tokens are not in the public view", async () => {
@@ -152,9 +192,10 @@ test("reissue guards: unknown owner, submitted seat is final, closed room, bad s
     return [{ acceptable: v.acceptable, score: v.score, reason: v.reason, sig }];
   };
   const annV = await dev("ann");
-  // junk from ann's lost device locks her, reissue clears it for the new device
-  for (let i = 0; i < 5; i++) await handle(req("POST", { owner: "ann", verdicts: [{ ...annV[0], sig: "0".repeat(128) }] }), "/verdicts", s);
-  assert.equal((await handle(req("POST", { owner: "ann", verdicts: annV }), "/verdicts", s)).status, 429);
+  // junk for ann's seat is counted, reissue clears the count for the new device
+  const junk = () => handle(req("POST", { owner: "ann", verdicts: [{ ...annV[0], sig: "0".repeat(128) }] }), "/verdicts", s);
+  for (let i = 0; i < 5; i++) await junk();
+  assert.equal((await junk()).status, 429);
   assert.equal((await re("ann")).status, 200);
   const stored = await s.get();
   assert.equal(stored.badStamps.ann, undefined);

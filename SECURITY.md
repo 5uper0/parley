@@ -24,7 +24,8 @@ This is a **v0**. The net layer is hardened against the demonstrated attacks (Ed
 verdicts, bearer auth, rate limiting, input validation). Auth and rate limiting are opt-in:
 `python -m parley.net.bot` uses auth only when `PARLEY_TOKEN` is set and never rate-limits; to limit
 requests, pass `rate_limit=(max, seconds)` to `serve()`. Without a token a bot listens on loopback
-only, where any local process can still query it. Known limits we already disclose (so a
+only, where any local process can still query it. On loopback it refuses a `Host` that is not loopback
+and any request with an `Origin` header, so a web page cannot query it through a browser. Known limits we already disclose (so a
 report on one of these is a confirmation, not a surprise, but a *working exploit or a sharper
 framing* is still welcome):
 

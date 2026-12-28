@@ -47,7 +47,7 @@ const facts = [
   ["Licence", "Apache-2.0 (core)"],
   ["Repository", "github.com/5uper0/parley, public since 2026-07-18"],
   ["Demo", "parleyprotocol.com/demo/, replays pre-computed runs in the browser, no signup"],
-  ["Runtime", "Python 3.11 through 3.14"],
+  ["Runtime", "Python 3.10 or later, tested on 3.11 to 3.14"],
   ["Dependencies", "None in the core, standard library only. Ed25519 signing is the one optional extra"],
   ["Tests", "Full suite green across Python 3.11-3.14, including a red-team suite for preference-extraction attacks"],
   ["External contributors", "1 merged pull request from outside the project"],
@@ -64,7 +64,7 @@ const failureModes = [
   {
     n: "02",
     head: "A coordinator sees everyone's cards.",
-    body: "Parley's agents emit a masked verdict only. The coordinator learns whether an option is acceptable, never why, and never the sheet.",
+    body: "Parley's agents emit a masked verdict only. The coordinator learns whether an option is acceptable and a score, not which limit was crossed, and never the sheet. Enough verdicts can still reveal a numeric limit.",
   },
   {
     n: "03",
@@ -123,7 +123,7 @@ const faqs = [
   },
   {
     q: "What stops the coordinator from cheating?",
-    a: "Structurally, it never learns enough to cheat usefully: it sees a masked verdict, never the reason and never the sheet. On top of that, verify_outcome lets anyone replay the public record and confirm the announced decision really is the max-min one, so a coordinator cannot quietly finalise some other feasible option. What signing does not yet do, and we would rather say so than be caught saying otherwise: an Ed25519 signature binds a key to an exact option and verdict pair, which stops a signed verdict being altered or moved to another option, but it does not show who signed. There is no trusted owner-to-key roster yet, so a coordinator holding any key could sign a fabricated verdict under its own key, and a genuine signed verdict carries no nonce, so it can be replayed into another parley that reuses the same option. Today what you get is tamper-evidence, not authenticity. The roster pin and replay binding are the v0.2 work, and both limits are listed in SECURITY.md.",
+    a: "It never receives the sheet: it sees a masked verdict and a score, not which limit was crossed. Verdicts still leak something, and enough of them can reveal a numeric limit. Separately, verify_outcome lets anyone replay the public record and confirm the announced decision is the max-min one for the verdicts in that record. It does not show that the verdicts are genuine. What signing does not yet do, and we would rather say so than be caught saying otherwise: an Ed25519 signature binds a key to an exact option and verdict pair, which stops a signed verdict being altered or moved to another option, but it does not show who signed. There is no trusted owner-to-key roster yet, so a coordinator holding any key could sign a fabricated verdict under its own key, and a genuine signed verdict carries no nonce, so it can be replayed into another parley that reuses the same option. Today what you get is tamper-evidence, not authenticity. The roster pin and replay binding are the v0.2 work, and both limits are listed in SECURITY.md.",
   },
   {
     q: "What happens when there is no acceptable option?",
@@ -252,7 +252,7 @@ const jsonLd = JSON.stringify({
                 lifts the least-happy participant and breaks ties on total welfare. When no
                 option is feasible for all, it returns an honest deadlock instead of a
                 forced bad decision. Every run emits a tamper-evident transcript that each
-                owner verifies locally against their own sheet, revealing nothing.
+                owner verifies locally against their own sheet, without handing over the sheet.
               </p>
             </div>
           </details>

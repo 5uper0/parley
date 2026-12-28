@@ -4,7 +4,7 @@
   POST /consider  -> {"owner","acceptable","score","reason","sig","pubkey_hex"}
 
 Hardening (Exp 0): Ed25519-signed verdicts (coordinator can't alter a bot's signed verdict), optional bearer
-auth, per-client rate limiting, body-size cap, and input validation — closing the
+auth, per-client rate limiting, body-size cap, input validation, and no answers to web pages on loopback — closing the
 preference-extraction and DoS holes. The private sheet never crosses the wire.
 
 Run standalone:  PARLEY_TOKEN=$(openssl rand -hex 16) python -m parley.net.bot --profile ana --port 8101
@@ -12,9 +12,7 @@ Run standalone:  PARLEY_TOKEN=$(openssl rand -hex 16) python -m parley.net.bot -
 import argparse
 import dataclasses
 import hmac
-import ipaddress
 import json
-import math
 import os
 import threading
 import time
@@ -22,26 +20,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from parley.agent import Agent
 from parley.net.identity import Identity
+from parley.net.loopback import from_web_page, is_loopback as _is_loopback
 from parley.net.profiles import PROFILES
 from parley.preferences import UtilityError
-from parley.transcript import unique_keys
+from parley.transcript import finite_float, reject_constant, unique_keys
 
 MAX_BODY = 4096  # bytes; a legitimate /consider body is ~100 bytes
 # Per-read idle timeout (seconds): a client that goes silent is dropped. It is NOT a total
 # deadline — each socket read gets its own 10s, so a client trickling one byte per read can hold
 # a thread for up to ~MAX_BODY reads. A stall is closed quietly by BaseHTTPRequestHandler.
 REQUEST_TIMEOUT = 10
-
-
-def _reject_constant(name):
-    raise ValueError(f"non-finite JSON constant {name}")
-
-
-def _finite_float(text):
-    value = float(text)  # 1e400 parses to inf without ever being the literal Infinity
-    if not math.isfinite(value):
-        raise ValueError("non-finite JSON number")
-    return value
 
 
 class _RateLimiter:
@@ -90,6 +78,9 @@ def _make_handler(agent, identity, auth_token, limiter):
             return hmac.compare_digest(got.encode("utf-8"), f"Bearer {auth_token}".encode("utf-8"))
 
         def do_GET(self):
+            if from_web_page(self):
+                self._send(403, {"error": "forbidden"})
+                return
             if self.path == "/card":
                 card = {"owner": agent.owner, "protocol": "parley/0.1"}
                 if identity:
@@ -99,6 +90,9 @@ def _make_handler(agent, identity, auth_token, limiter):
                 self._send(404, {"error": "not found"})
 
         def do_POST(self):
+            if from_web_page(self):
+                self._send(403, {"error": "forbidden"})
+                return
             if self.path != "/consider":
                 self._send(404, {"error": "not found"})
                 return
@@ -120,9 +114,9 @@ def _make_handler(agent, identity, auth_token, limiter):
                 return
             raw = self.rfile.read(length)  # outside the try: a stall closes quietly
             try:
-                data = json.loads(raw or b"{}", parse_constant=_reject_constant,
+                data = json.loads(raw or b"{}", parse_constant=reject_constant,
                                   object_pairs_hook=unique_keys,
-                                  parse_float=_finite_float)
+                                  parse_float=finite_float)
                 option = data["option"]
                 if not isinstance(option, dict):
                     raise ValueError("option must be an object")
@@ -153,15 +147,6 @@ def _make_handler(agent, identity, auth_token, limiter):
             self._send(200, out)
 
     return Handler
-
-
-def _is_loopback(host):
-    if host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
 
 
 def serve(owner, sheet, host="127.0.0.1", port=0, identity="auto",

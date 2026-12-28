@@ -18,6 +18,22 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- `DecisionSpec.from_dict` and `parley_decide` refuse `options` that is not a list of objects (a
+  string or an object skipped the size limits and lost its attributes), and `parley_decide` limits
+  an owner name to 100 characters. `SheetDraft.review()` lists the claims that will be shared, so
+  the owner sees them before confirming.
+- Room: the phone refuses a record whose text holds anything beyond the fields it checks (a duplicate or
+  extra key, whitespace, a padded signature); such a record still showed as verified. The relay and
+  the phone now refuse small-order and non-canonical Ed25519 keys and R values, as the Python side does.
+- `run_consensus` gives each agent its own copy of an option, so a predicate or utility that edits
+  it changes nothing for the other owners. Before, a price edited from 50 to 900 after another owner
+  approved it was still "agreed", and `verify_outcome` returned `True`. The returned decision is a
+  copy too, equal to the option but not the same object.
+- `Transcript.record` and `finalize` store copies, so editing an option or the decision after the
+  run no longer changes the record or its hash.
+- The voice negotiator asks again when an option holds `NaN`, `Infinity` or a number too large for a
+  float (`1e400`). Text with braces that is not valid JSON is no longer re-read as `key=value`.
+- `parley_decide` refuses a party with more than 100 red lines or more than 100 utility terms.
 - One utility item with an absurd number (`lo`/`hi` too far apart, an integer too large for a float,
   an infinite `prefer`) lands in the draft's `rejected` list instead of raising from `draft_sheet`.
   A `<`, `<=`, `>` or `>=` red line with such an integer becomes a question to the owner.
@@ -65,6 +81,9 @@ omitted.
   outside 0..1. Before, a string such as `"no"` counted as a yes.
 
 ### Security
+- Room relay: junk submissions sent under another person's name can no longer lock that person out; a
+  correctly signed answer always gets through. A stalled upload no longer holds up the
+  room. Request bodies over 64 KB are refused while reading, not after the whole body is in memory.
 - `RemoteAgent` refuses HTTP redirects (any 3xx raises `HTTPError`), so a bot can no longer move
   the bearer token to another host. A bot behind a redirect must be given its final URL.
 - **Behaviour change:** `discover` refuses one token for several bots (pass `{url: token}`), and
@@ -72,6 +91,13 @@ omitted.
   printable ASCII without spaces.
 - The LLM calls in `http_elicitor` and the voice negotiator refuse redirects too, so the API key
   stays on the configured host.
+- **Behaviour change:** the voice negotiator speaks only fixed lines picked by code. Before, a model
+  that skipped the check could say "we accept" to an option the owner's sheet rejects. The LLM now
+  only turns speech into one option, so it no longer makes small talk or counter-proposals. Code
+  still cannot check that this option is what the caller said.
+- **Behaviour change:** a bot or voice gateway bound to loopback answers 403 to a `Host` that is not
+  loopback and to any request with an `Origin` header, so a web page cannot query it. A tunnel or
+  proxy in front of one must rewrite `Host` (`voice/README.md`).
 
 ## [0.2.1] - 2026-10-25
 

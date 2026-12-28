@@ -8,6 +8,7 @@ no red line was crossed without revealing the sheet to anyone.
 import copy
 import hashlib
 import json
+import math
 from typing import Any, Optional
 
 from .preferences import PreferenceSheet
@@ -27,6 +28,19 @@ def unique_keys(pairs):
     if len(d) != len(pairs):
         raise ValueError("duplicate key in a JSON object")
     return d
+
+
+def reject_constant(name):
+    """`parse_constant` for untrusted JSON: NaN and Infinity are not JSON."""
+    raise ValueError(f"non-finite JSON constant {name}")
+
+
+def finite_float(text):
+    """`parse_float` for untrusted JSON: 1e400 parses to inf without being the literal Infinity."""
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("non-finite JSON number")
+    return value
 
 
 def _tag_tuples(obj: Any) -> Any:
@@ -72,7 +86,7 @@ class Transcript:
     def record(self, option: Any, verdicts) -> None:
         canonical_json(option)
         self.entries.append({
-            "option": option,
+            "option": copy.deepcopy(option),
             "verdicts": [
                 {"owner": v.owner, "acceptable": v.acceptable, "score": v.score,
                  "reason": v.reason, "sig": v.sig, "pubkey_hex": v.pubkey_hex,
@@ -84,7 +98,7 @@ class Transcript:
 
     def finalize(self, status: str, decision: Any) -> None:
         canonical_json(decision)
-        self.result = {"status": status, "decision": decision}
+        self.result = {"status": status, "decision": copy.deepcopy(decision)}
 
     def to_dict(self) -> dict:
         return {"entries": self.entries, "result": self.result}

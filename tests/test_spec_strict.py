@@ -48,6 +48,13 @@ def test_non_finite_option_numbers_are_rejected(bad):
         DecisionSpec.from_dict(_spec([{"id": "a", "n": bad}]))
 
 
+@pytest.mark.parametrize("bad", ["ab", {"a": {"n": 1}}, ["a"], [[["n", 1]]], None])
+def test_options_must_be_a_list_of_objects(bad):
+    # list({"a": {...}}) kept only the keys, so the attributes vanished without an error
+    with pytest.raises(ValueError, match="options must be a list of objects"):
+        DecisionSpec.from_dict(_spec(bad))
+
+
 def test_valid_spec_still_loads():
     spec = DecisionSpec.from_dict(_spec([{"id": "a", "n": 1, "ok": True}, {"id": "b", "n": 2.5, "ok": False}]))
     assert len(spec.options) == 2

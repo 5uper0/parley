@@ -1,14 +1,13 @@
 # Parley voice layer (optional)
 
 Give the negotiator a **voice** — an agent that can be phoned (or place a call) and negotiate out
-loud on its owner's behalf — *without* weakening any of Parley's guarantees.
+loud on its owner's behalf. The red-line check stays in code; what voice cannot guarantee is listed below.
 
 The trick is the mode we plug into: ElevenLabs' **Custom LLM**. ElevenLabs calls a
 `POST /v1/chat/completions` (SSE) server and speaks whatever it streams back. So we register
-**Parley itself as the model** (`voice/gateway.py`). Every word the phone agent utters is generated
-by our code — a commitment is spoken only after it clears the owner's sheet in code
-(`sheet.evaluate`), and a refusal is masked (`voice/policy.py`). The LLM never gets a "just agree"
-branch. That's the moat, on the speech path.
+**Parley itself as the model** (`voice/gateway.py`). Code picks every line the agent speaks from the
+three in `voice/policy.py`: "I accept" comes only after the extracted option clears the owner's sheet
+(`sheet.evaluate`), and a refusal is masked.
 
 > The whole voice layer is **stdlib-only** — no extra to install. The gateway imports only
 > `parley` + stdlib; the **Claude brain** (`voice/brain.py`) calls OpenRouter's OpenAI-compatible
@@ -20,13 +19,16 @@ branch. That's the moat, on the speech path.
 - **Structured extractor** (default, no key) — pins a concrete option from the counterparty's turn
   (JSON / `key=value`), runs it through the owner's sheet, speaks a masked line. Deterministic;
   used by the tests and key-less local runs.
-- **Claude brain** (`voice/brain.py`, needs `OPENROUTER_API_KEY`) — converses naturally, but
-  **never sees the owner's sheet**. Its only way to learn if a proposal is acceptable is the
-  `consider_option` tool, whose result is a masked `{"acceptable": bool}` produced by
-  `sheet.evaluate` in code. So a chatty or socially-engineered model still can't leak a red line
-  (it doesn't know them) or agree to a violating option (agreement only follows `acceptable=true`).
+- **Claude brain** (`voice/brain.py`, needs `OPENROUTER_API_KEY`) — turns natural speech into one
+  option by calling `consider_option`. Code evaluates it and speaks the same fixed lines. The model's
+  own words are never spoken, because commitment wording in free text cannot be filtered reliably;
+  so there is no small talk and no counter-proposal. It **never sees the owner's sheet**.
   Model via `PARLEY_VOICE_MODEL` (default `anthropic/claude-opus-4-8`). Tested offline with a
   scripted transport (`tests/test_voice_brain.py`).
+
+**Not guaranteed:** that the option the model passed is the one the caller said. A caller who confuses
+the model can hear "I accept" after proposing something the sheet rejects. The spoken line names no
+terms, so confirm them in writing.
 
 ## Where voice belongs (and where it must NOT go)
 
@@ -62,7 +64,9 @@ feasible → accept, unparsable → clarify (fail-closed), missing bearer → 40
 The stack connects with **no third-party bridge** — Zadarma has an official ElevenLabs guide and
 ElevenLabs supports generic SIP trunking directly.
 
-1. **Expose the gateway.** `cloudflared tunnel` / `ngrok http 8013` → a stable HTTPS URL.
+1. **Expose the gateway.** `cloudflared tunnel --url http://localhost:8013 --http-host-header localhost`
+   or `ngrok http 8013 --host-header=rewrite` → a stable HTTPS URL. The host-header flag is required:
+   a gateway on loopback answers 403 to any other `Host`, and to any request with an `Origin` header.
 2. **ElevenLabs agent** → LLM → **Custom LLM** → Server URL = the tunnel, secret = your
    `PARLEY_GATEWAY_BEARER` (ElevenLabs sends it as the Bearer). Turn on Guardrails (Manipulation +
    Focus) as a second line against a counterparty trying to break the agent by voice.
