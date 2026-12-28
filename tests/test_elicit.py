@@ -488,3 +488,19 @@ def test_an_unusable_llm_reply_is_an_elicit_error(content):
     elicitor = http_elicitor(transport=lambda p: {"choices": [{"message": {"content": content}}]})
     with pytest.raises(ElicitError):
         elicitor({"unacceptable": "x"})
+
+
+@pytest.mark.parametrize("key,sent", [(None, None), ("", None), ("k1", "Bearer k1")])
+def test_http_elicitor_sends_authorization_only_with_a_key(monkeypatch, key, sent):
+    import io
+
+    from parley.net.client import opener
+    seen = []
+
+    def fake_open(req, timeout):
+        seen.append(req.get_header("Authorization"))
+        return io.BytesIO(b'{"choices": [{"message": {"content": "{}"}}]}')
+
+    monkeypatch.setattr(opener, "open", fake_open)
+    http_elicitor(key, endpoint="http://127.0.0.1:1/v1/chat/completions")({})
+    assert seen == [sent]

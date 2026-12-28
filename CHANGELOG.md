@@ -18,6 +18,8 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- `http_elicitor` without an API key sends no `Authorization` header (it sent `Bearer None`), so a
+  local OpenAI-compatible endpoint that needs no key works.
 - **Behaviour change:** `!=` and `not_in` take only text, numbers, booleans or `null`, one kind per
   list. A list or object limit, or a mixed list, is now refused at load, because a value written as
   another kind passed it (`["13"]` against `!= [13]`). A record that accepted such a value no longer

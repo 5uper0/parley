@@ -518,10 +518,11 @@ def http_elicitor(api_key: Optional[str] = None, model: str = "anthropic/claude-
                 import urllib.request
 
                 from .net.client import opener
+                headers = {"Content-Type": "application/json", "X-Title": "Parley elicitation"}
+                if api_key:
+                    headers["Authorization"] = f"Bearer {api_key}"
                 req = urllib.request.Request(
-                    endpoint, data=json.dumps(payload).encode(),
-                    headers={"Authorization": f"Bearer {api_key}",
-                             "Content-Type": "application/json", "X-Title": "Parley elicitation"})
+                    endpoint, data=json.dumps(payload).encode(), headers=headers)
                 with opener.open(req, timeout=60) as r:
                     reply = json.loads(r.read(), object_pairs_hook=unique_keys)
             content = reply["choices"][0]["message"]["content"]
