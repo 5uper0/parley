@@ -64,6 +64,8 @@ omitted.
 ### Security
 - `RemoteAgent` refuses HTTP redirects (any 3xx raises `HTTPError`), so a bot can no longer move
   the bearer token to another host. A bot behind a redirect must be given its final URL.
+- **Behaviour change:** `discover` refuses one token for several bots (pass `{url: token}`), and
+  `RemoteAgent` refuses to send a token over plain `http://` except to loopback.
 - The LLM calls in `http_elicitor` and the voice negotiator refuse redirects too, so the API key
   stays on the configured host.
 

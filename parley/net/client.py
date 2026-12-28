@@ -10,13 +10,18 @@ When the card advertised a key, a reply must carry that same key and a signature
 man in the middle could sign with its own key, and `verify_transcript` would accept it later
 because it checks each signature against the key embedded beside it. The signature itself is
 checked by `verify_transcript`; the core client imports no crypto.
+
+A bearer token is a password for one bot. Every bot operator can read the token it is sent, so
+`discover` refuses to give two bots the same one, and no token goes over plain http off this machine.
 """
+import ipaddress
 import json
 import secrets
 import string
 import threading
 import time
 import urllib.request
+from urllib.parse import urlsplit
 
 from parley.agent import Verdict
 from parley.transcript import same_json, unique_keys
@@ -34,6 +39,24 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 opener = urllib.request.build_opener(_NoRedirect)
+# with http_proxy set, urllib would send even a loopback request, token included, to the proxy
+direct = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({}))
+
+
+def _is_loopback(url):
+    """True when `url` names this machine. `%` and `@` are refused because urllib decodes the first
+    and keeps the second in the host it connects to, so the host read here could be another one."""
+    parts = urlsplit(url)
+    if "%" in parts.netloc or "@" in parts.netloc:
+        return False
+    if parts.hostname == "localhost":
+        return True
+    # ponytail: same host rule as bot._is_loopback, which needs the crypto extra to import;
+    # share one stdlib-only helper when that one moves out of bot.py
+    try:
+        return ipaddress.ip_address(parts.hostname or "").is_loopback
+    except ValueError:
+        return False
 
 
 class RemoteAgent:
@@ -53,6 +76,10 @@ class RemoteAgent:
     def _headers(self):
         h = {"Content-Type": "application/json"}
         if self.token:
+            scheme = urlsplit(self.url).scheme
+            if scheme != "https" and not (scheme == "http" and _is_loopback(self.url)):
+                raise ValueError(f"refusing to send a token to {self.url}: use https "
+                                 "(plain http only to loopback)")
             h["Authorization"] = f"Bearer {self.token}"
         return h
 
@@ -67,7 +94,7 @@ class RemoteAgent:
 
         def run():
             try:
-                with opener.open(req, timeout=self.timeout) as r:
+                with (direct if _is_loopback(self.url) else opener).open(req, timeout=self.timeout) as r:
                     box.append((True, _read_json(r, self.timeout)))
             except BaseException as e:
                 box.append((False, e))
@@ -151,5 +178,18 @@ def _well_formed(d, owner) -> bool:
 
 
 def discover(urls, token=None):
-    """Fetch each bot's Agent Card and return connected RemoteAgents."""
-    return [RemoteAgent(u, token=token) for u in urls]
+    """Fetch each bot's Agent Card and return connected RemoteAgents.
+
+    `token` is a `{url: token}` dict, keyed by the URLs as given; a URL left out gets no token.
+    A plain string works for a single bot only. One token for two bots raises ValueError before
+    any request: either operator could use it to question the other's bot.
+    """
+    urls = list(urls)
+    tokens = dict.fromkeys(urls, token) if isinstance(token, str) else dict(token or {})
+    unknown = [u for u in tokens if u not in urls]
+    if unknown:
+        raise ValueError(f"token given for a URL that is not in urls: {unknown}")
+    used = [t for t in tokens.values() if t]
+    if len(set(used)) != len(used):
+        raise ValueError("one token for several bots; pass {url: token} with a different token each")
+    return [RemoteAgent(u, token=tokens.get(u)) for u in urls]
