@@ -24,6 +24,7 @@ from parley.agent import Agent
 from parley.net.identity import Identity
 from parley.net.profiles import PROFILES
 from parley.preferences import UtilityError
+from parley.transcript import unique_keys
 
 MAX_BODY = 4096  # bytes; a legitimate /consider body is ~100 bytes
 # Per-read idle timeout (seconds): a client that goes silent is dropped. It is NOT a total
@@ -118,7 +119,7 @@ def _make_handler(agent, identity, auth_token, limiter):
                 self._send(413, {"error": "payload too large"})
                 return
             try:
-                data = json.loads(self.rfile.read(length) or b"{}", parse_constant=_reject_constant,
+                data = json.loads(self.rfile.read(length) or b"{}", parse_constant=_reject_constant, object_pairs_hook=unique_keys,
                                   parse_float=_finite_float)
                 option = data["option"]
                 if not isinstance(option, dict):

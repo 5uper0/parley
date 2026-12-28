@@ -429,3 +429,9 @@ def test_decide_refuses_a_nan_huge_or_non_number_weight(value, weight):
     result = replies[-1]["result"]
     assert result["isError"] is True
     assert "'cost'" in result["content"][0]["text"]
+
+
+def test_a_message_with_a_repeated_key_is_a_parse_error():
+    from parley.mcp import handle_line
+    reply = handle_line(b'{"jsonrpc":"2.0","id":1,"method":"ping","method":"tools/list"}')
+    assert reply["error"]["code"] == -32700

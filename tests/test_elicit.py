@@ -458,3 +458,18 @@ def test_http_elicitor_parses_the_llm_reply_without_network():
     assert seen["messages"][0]["role"] == "system"
     assert "anything over 900" not in seen["messages"][0]["content"]
     assert seen["messages"][1]["role"] == "user"
+
+
+def test_a_rejected_red_line_stays_listed_after_a_revision():
+    svc = Elicitation(StubElicitor({"hard": [{"attr": "cost", "op": "=<", "value": 700}]}))
+    draft = svc.draft_sheet(_interview_with_answers(svc).interview_id)
+    revised = svc.revise_sheet(draft.draft_id, {"participant_id": "ana", "token": draft.token,
+                                                "ops": [{"op": "add_claim", "text": "flexible on dates"}]})
+    assert len(draft.rejected) == 1
+    assert revised.rejected == draft.rejected
+
+
+def test_an_unknown_extraction_key_is_reported_not_dropped():
+    svc = Elicitation(StubElicitor({"hard_constraints": [{"attr": "cost", "op": "<=", "value": 700}]}))
+    draft = svc.draft_sheet(_interview_with_answers(svc).interview_id)
+    assert [r.reason for r in draft.rejected] == ["unknown key 'hard_constraints' was ignored"]

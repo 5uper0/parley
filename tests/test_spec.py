@@ -101,3 +101,10 @@ def _kyc_spec():
                   utility=[UtilityTerm("revenue", direction="higher", lo=0, hi=10)]),
     ]
     return DecisionSpec("Onboard a new counterparty", options=options, parties=parties)
+
+
+def test_a_duplicated_json_key_is_refused_not_overwritten():
+    text = ('{"title":"t","options":[{"id":"a","cost":900}],"parties":[{"owner":"Ana",'
+            '"hard":[{"attr":"cost","op":"<=","value":700}],"hard":[]}]}')
+    with pytest.raises(ValueError, match="duplicate key"):
+        DecisionSpec.from_json(text)

@@ -12,6 +12,7 @@ from typing import Any, Optional
 from .agent import Agent
 from .consensus import run_consensus
 from .preferences import HardConstraint, PreferenceSheet
+from .transcript import unique_keys
 
 _MISSING = object()
 _OPS = ("==", "!=", "<", "<=", ">", ">=", "in", "not_in")
@@ -241,7 +242,7 @@ class DecisionSpec:
     @classmethod
     def from_json(cls, text: str) -> "DecisionSpec":
         import json
-        return cls.from_dict(json.loads(text))
+        return cls.from_dict(json.loads(text, object_pairs_hook=unique_keys))
 
     @classmethod
     def load(cls, path: str) -> "DecisionSpec":

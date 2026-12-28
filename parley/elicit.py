@@ -28,6 +28,7 @@ from itertools import count
 from typing import Any, Callable, Optional, Union
 
 from .spec import Constraint, PartySpec, UtilityTerm
+from .transcript import unique_keys
 
 # Contract: receives ONE participant's own answers ({prompt_id: text}) and returns plain data —
 # {"claims": [str], "hard": [{"attr","op","value"}], "utility": [UtilityTerm dicts],
@@ -299,6 +300,8 @@ class Elicitation:
             if not isinstance(raw.get(key, []), list):
                 rejected.append(RejectedItem(f"'{key}' is not a list", raw[key]))
                 raw = dict(raw, **{key: []})
+        rejected += [RejectedItem(f"unknown key {k!r} was ignored", v) for k, v in raw.items()
+                     if k not in ("claims", "hard", "utility", "unclear")]
         for c in raw.get("claims", []):
             if isinstance(c, str):
                 claims.append(c)
@@ -395,7 +398,7 @@ class Elicitation:
 
         draft = SheetDraft(self._id("draft"), base.interview_id, base.case_id,
                            base.participant_id, shared_claims=claims, hard=hard, utility=soft,
-                           needs_clarification=unclear, rejected=[],
+                           needs_clarification=unclear, rejected=list(base.rejected),
                            version=_sheet_version(claims, hard, soft), token=base.token)
         self._drafts[draft.draft_id] = draft
         return draft
@@ -514,8 +517,8 @@ def http_elicitor(api_key: Optional[str] = None, model: str = "anthropic/claude-
                 headers={"Authorization": f"Bearer {api_key}",
                          "Content-Type": "application/json", "X-Title": "Parley elicitation"})
             with opener.open(req, timeout=60) as r:
-                reply = json.loads(r.read())
+                reply = json.loads(r.read(), object_pairs_hook=unique_keys)
         content = reply["choices"][0]["message"]["content"]
-        return json.loads(content)
+        return json.loads(content, object_pairs_hook=unique_keys)
 
     return _call
