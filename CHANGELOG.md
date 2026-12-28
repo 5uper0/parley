@@ -18,6 +18,16 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- `!=` and `not_in` red lines reject a value of another JSON kind than the limit's, in Python and in
+  the Room engine. A recipe that mixes kinds under one such line now rejects the odd options.
+- Specs, MCP messages, bot requests and replies, receipts and rosters with a repeated JSON key are
+  refused. Elicitation keeps rejected items listed across revisions and reports unknown keys.
+- A bot reply has one deadline (`timeout` plus 0.2 s) over connect, headers and body, and a 16 KB
+  cap. A slow honest bot whose phases only fit the timeout one by one is now refused.
+- `verify_outcome` accepts `expected_options`. Only boolean `true` counts as an accepted
+  ratification, and a record nobody signed no longer passes a roster or signature demand.
+- `verify-receipt.py` fails cleanly on hostile receipts, and the Room page refuses an out-of-range
+  verdict.
 - The welfare tie-break adds scores exactly (`math.fsum`), so Python 3.11, 3.12+ and the Room
   page pick the same option. A record finalized under naive addition (Python 3.11 or earlier, or
   an older Room page) whose winner differs for this reason no longer passes `verify_outcome`.
