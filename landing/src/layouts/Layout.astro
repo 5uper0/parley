@@ -67,6 +67,7 @@ const ga4 = process.env.PARLEY_GA4_ID || "";
     <script is:inline defer src="/consent.js" data-ga={ga4} data-clarity="z2wyz4offm"></script>
   </head>
   <body class="bg-bg font-sans text-ink antialiased">
+    <!--email_off-->
     <slot />
     <script is:inline>
       document.querySelectorAll(".overflow-x-auto > table").forEach(function (t) {
@@ -81,5 +82,6 @@ const ga4 = process.env.PARLEY_GA4_ID || "";
         });
       });
     </script>
+    <!--/email_off-->
   </body>
 </html>
