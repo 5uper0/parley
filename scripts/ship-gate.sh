@@ -17,7 +17,14 @@ export PARLEY_PY="$PY"
 
 fail() { echo "✗ ship-gate FAILED: $1" >&2; exit 1; }
 
-echo "▸ 1/6 tests"
+echo "▸ 1/6 lint and tests"
+# Same pinned ruff and paths as CI's Lint step; the version is read from there so it cannot drift.
+ruff_version="$(sed -n 's/.*pip install ruff==//p' .github/workflows/ci.yml)"
+if command -v uvx >/dev/null; then
+  uvx "ruff@$ruff_version" check parley tests scripts examples || fail "ruff lint (CI would fail)"
+else
+  echo "  uvx not installed: lint skipped here, CI still runs it"
+fi
 "$PY" -m pytest -q || fail "pytest not green"
 
 echo "▸ 2/6 zero-dependency core"
