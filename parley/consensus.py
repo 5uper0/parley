@@ -39,8 +39,15 @@ def run_consensus(
     transcript = Transcript()
     feasible: List[Tuple[Any, float, float]] = []  # (option, floor_score, total_score)
 
-    for option in options:
-        verdicts = [a.consider(option) for a in agents]
+    # predicates run in-process and share the option object: one that edits it would leave earlier
+    # approvals standing on a different option than the one recorded
+    asked = [(o, canonical_json(o)) for o in options]
+    for option, before in asked:
+        verdicts = []
+        for a in agents:
+            verdicts.append(a.consider(option))
+            if canonical_json(option) != before:
+                raise ValueError("an option changed while the agents were judging it")
         for owner, v in zip(owners, verdicts):
             if not (isinstance(v.acceptable, bool) and _is_score(v.score)):
                 raise ValueError(f"{owner!r} returned a verdict that is not a bool with a score in 0..1")
@@ -50,6 +57,8 @@ def run_consensus(
             total = fsum(v.score for v in verdicts)
             feasible.append((option, floor, total))
 
+    if any(canonical_json(option) != before for option, before in asked):
+        raise ValueError("an option changed after the agents judged it")
     if not feasible:
         transcript.finalize(status="deadlock", decision=None)
         return ConsensusResult("deadlock", None, transcript)

@@ -18,6 +18,9 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- `run_consensus` raises `ValueError` when an agent's predicate or utility changes an option during
+  the run. Before, a price edited from 50 to 900 after another owner approved it was still "agreed",
+  and `verify_outcome` returned `True`.
 - `verify-receipt.py` fails a record whose verdicts are only partly signed (it could print
   "verified" with nothing checked), and a receipt where one key signs for two owners, or one owner uses two keys across verdicts and
   acceptances.
