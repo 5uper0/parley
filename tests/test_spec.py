@@ -105,6 +105,13 @@ def _kyc_spec():
     return DecisionSpec("Onboard a new counterparty", options=options, parties=parties)
 
 
+def test_a_duplicated_json_key_is_refused_not_overwritten():
+    text = ('{"title":"t","options":[{"id":"a","cost":900}],"parties":[{"owner":"Ana",'
+            '"hard":[{"attr":"cost","op":"<=","value":700}],"hard":[]}]}')
+    with pytest.raises(ValueError, match="duplicate key"):
+        DecisionSpec.from_json(text)
+
+
 @pytest.mark.parametrize("op,limit,value", [
     ("not_in", ["nuts"], ["nuts", "milk"]), ("not_in", ["nuts"], None),
     ("!=", "nuts", ["nuts"]), ("!=", 13, "13"), ("not_in", [13], "13"),

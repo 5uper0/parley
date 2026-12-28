@@ -19,6 +19,7 @@ import time
 import urllib.request
 
 from parley.agent import Verdict
+from parley.transcript import unique_keys
 
 
 MAX_REPLY = 16384  # a masked verdict or a card is a few hundred bytes
@@ -119,7 +120,7 @@ def _read_json(r, timeout):
         if len(buf) > MAX_REPLY or time.monotonic() > deadline:
             raise ValueError("reply too large or too slow")
     try:
-        d = json.loads(buf)
+        d = json.loads(buf, object_pairs_hook=unique_keys)
         json.dumps(d, ensure_ascii=False).encode("utf-8")  # a lone surrogate makes the record unhashable
     except RecursionError:
         raise ValueError("reply nested too deep") from None

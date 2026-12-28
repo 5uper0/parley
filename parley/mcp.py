@@ -26,7 +26,7 @@ from typing import Any, Callable, Dict, Optional
 
 from .consensus import verify_outcome
 from .spec import DecisionSpec, PartySpec
-from .transcript import Transcript
+from .transcript import Transcript, unique_keys
 
 PROTOCOL_VERSION = "2025-06-18"
 # 2025-03-26 is left out on purpose: that revision requires JSON-RPC batching, which this
@@ -434,7 +434,8 @@ def handle_line(line: bytes) -> Optional[dict]:
     try:
         # NaN/Infinity are Python extensions; echoing one back as an id would put non-JSON on
         # stdout. Deep nesting raises RecursionError rather than ValueError.
-        message = json.loads(line.decode("utf-8"), parse_constant=_reject_constant)
+        message = json.loads(line.decode("utf-8"), parse_constant=_reject_constant,
+                             object_pairs_hook=unique_keys)
     except (UnicodeDecodeError, ValueError, RecursionError):
         return _error(None, PARSE_ERROR, "parse error")
     if not isinstance(message, dict):

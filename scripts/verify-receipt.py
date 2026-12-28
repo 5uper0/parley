@@ -35,7 +35,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from parley.consensus import verify_outcome  # noqa: E402
 from parley.ratify import Acceptance, agreement  # noqa: E402
-from parley.transcript import Transcript, same_json  # noqa: E402
+from parley.transcript import Transcript, same_json, unique_keys  # noqa: E402
 
 REQUIRED = frozenset({"title", "status", "decision", "transcript_hash", "max_min_verified",
                       "unanimous_acceptance", "acceptances", "participants", "transcript"})
@@ -339,7 +339,7 @@ def main(argv: Optional[list] = None) -> int:
     if args.roster:
         try:
             with open(args.roster, encoding="utf-8") as fh:
-                roster = json.load(fh)
+                roster = json.load(fh, object_pairs_hook=unique_keys)
             if not isinstance(roster, dict):
                 raise ValueError("roster must be a JSON object")
         except (OSError, ValueError, RecursionError) as exc:
@@ -347,7 +347,7 @@ def main(argv: Optional[list] = None) -> int:
             return 2
     try:
         with open(args.receipt, encoding="utf-8") as fh:
-            receipt = json.load(fh)
+            receipt = json.load(fh, object_pairs_hook=unique_keys)
     except (OSError, ValueError, RecursionError) as exc:
         print(f"cannot read receipt: {exc}", file=sys.stderr)
         return 2

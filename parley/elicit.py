@@ -28,6 +28,7 @@ from itertools import count
 from typing import Any, Callable, Optional, Union
 
 from .spec import Constraint, PartySpec, UtilityTerm
+from .transcript import unique_keys
 
 # Contract: receives ONE participant's own answers ({prompt_id: text}) and returns plain data —
 # {"claims": [str], "hard": [{"attr","op","value"}], "utility": [UtilityTerm dicts],
@@ -165,6 +166,7 @@ class ConfirmedSheet:
     hard: tuple                                  # tuple[Constraint]
     utility: tuple                               # tuple[UtilityTerm]
     token: str = ""
+    rejected: tuple = ()                         # tuple[RejectedItem]: still shown on a revision
 
     def to_party_spec(self) -> PartySpec:
         return PartySpec(owner=self.participant_id, hard=list(self.hard),
@@ -299,6 +301,8 @@ class Elicitation:
             if not isinstance(raw.get(key, []), list):
                 rejected.append(RejectedItem(f"'{key}' is not a list", raw[key]))
                 raw = dict(raw, **{key: []})
+        rejected += [RejectedItem(f"unknown key {k!r} was ignored", v) for k, v in raw.items()
+                     if k not in ("claims", "hard", "utility", "unclear")]
         for c in raw.get("claims", []):
             if isinstance(c, str):
                 claims.append(c)
@@ -362,7 +366,8 @@ class Elicitation:
             participant_id=draft.participant_id, version=draft.version,
             rendered=draft.review(), shared_claims=tuple(draft.shared_claims),
             hard=tuple(i.data for i in draft.hard),
-            utility=tuple(i.data for i in draft.utility), token=draft.token)
+            utility=tuple(i.data for i in draft.utility), token=draft.token,
+            rejected=tuple(draft.rejected))
         self._sheets[sheet.sheet_id] = sheet
         return sheet
 
@@ -377,7 +382,7 @@ class Elicitation:
                 shared_claims=list(confirmed.shared_claims),
                 hard=[DraftItem(self._id("h"), "hard", c) for c in confirmed.hard],
                 utility=[DraftItem(self._id("s"), "soft", t) for t in confirmed.utility],
-                token=confirmed.token)
+                token=confirmed.token, rejected=list(confirmed.rejected))
         if not isinstance(changes, dict):
             raise ElicitError("changes must be a dict")
         if changes.get("participant_id") != base.participant_id:
@@ -395,7 +400,7 @@ class Elicitation:
 
         draft = SheetDraft(self._id("draft"), base.interview_id, base.case_id,
                            base.participant_id, shared_claims=claims, hard=hard, utility=soft,
-                           needs_clarification=unclear, rejected=[],
+                           needs_clarification=unclear, rejected=list(base.rejected),
                            version=_sheet_version(claims, hard, soft), token=base.token)
         self._drafts[draft.draft_id] = draft
         return draft
@@ -503,19 +508,22 @@ def http_elicitor(api_key: Optional[str] = None, model: str = "anthropic/claude-
             "messages": [{"role": "system", "content": _EXTRACTION_SYSTEM},
                          {"role": "user", "content": json.dumps(answers)}],
         }
-        if transport is not None:
-            reply = transport(payload)
-        else:
-            import urllib.request
+        try:
+            if transport is not None:
+                reply = transport(payload)
+            else:
+                import urllib.request
 
-            from .net.client import opener
-            req = urllib.request.Request(
-                endpoint, data=json.dumps(payload).encode(),
-                headers={"Authorization": f"Bearer {api_key}",
-                         "Content-Type": "application/json", "X-Title": "Parley elicitation"})
-            with opener.open(req, timeout=60) as r:
-                reply = json.loads(r.read())
-        content = reply["choices"][0]["message"]["content"]
-        return json.loads(content)
+                from .net.client import opener
+                req = urllib.request.Request(
+                    endpoint, data=json.dumps(payload).encode(),
+                    headers={"Authorization": f"Bearer {api_key}",
+                             "Content-Type": "application/json", "X-Title": "Parley elicitation"})
+                with opener.open(req, timeout=60) as r:
+                    reply = json.loads(r.read(), object_pairs_hook=unique_keys)
+            content = reply["choices"][0]["message"]["content"]
+            return json.loads(content, object_pairs_hook=unique_keys)
+        except (ValueError, RecursionError) as exc:
+            raise ElicitError(f"the model's reply is not usable JSON: {exc}") from exc
 
     return _call

@@ -20,6 +20,15 @@ _BOUND_KEYS = frozenset({"session", "nonce"})
 _TUPLE_TAG = "__tuple__"
 
 
+def unique_keys(pairs):
+    """`object_pairs_hook` for untrusted JSON: the parser keeps the last duplicate, so a second
+    `"hard": []` would erase a red line that a reader of the text still sees."""
+    d = dict(pairs)
+    if len(d) != len(pairs):
+        raise ValueError("duplicate key in a JSON object")
+    return d
+
+
 def _tag_tuples(obj: Any) -> Any:
     """`json.dumps` encodes a tuple the same way as a list, so `(1, 2)` and `[1, 2]` used to hash
     (and sign) identically — two different records, one hash. Recursively mark a tuple before it

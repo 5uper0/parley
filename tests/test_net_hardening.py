@@ -666,3 +666,21 @@ def test_hostile_reply_is_refused_with_value_error(reply):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_a_repeated_key_cannot_flip_a_verdict():
+    body = b'{"owner":"Mallory","acceptable":false,"acceptable":true,"score":0.5,"reason":"ok"}'
+    httpd = _fake_bot(lambda w: w.write(OK + body))
+    try:
+        agent = RemoteAgent(f"http://127.0.0.1:{httpd.server_address[1]}")
+        with pytest.raises(ValueError, match="duplicate key"):
+            agent.consider("tue14")
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_a_bot_refuses_a_question_with_a_repeated_key(launch):
+    httpd, url = launch()
+    status, _ = _request(url, raw=b'{"option":{"day":"mon","hour":9},"option":{"day":"mon","hour":9}}', headers=_bearer())[:2]
+    assert status == 400

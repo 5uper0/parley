@@ -416,3 +416,20 @@ def test_a_receipt_too_deep_to_verify_is_unreadable_not_a_traceback(tmp_path, mo
     monkeypatch.setattr(sys, "argv", ["verify-receipt.py", str(path)])
     assert vr.main() == 2
     assert "cannot read receipt" in capsys.readouterr().err
+
+
+def test_a_receipt_with_a_repeated_key_is_unreadable(tmp_path, capsys):
+    text = json.dumps(_receipt())
+    path = tmp_path / "r.json"
+    path.write_text('{"decision": {"id": "shown-to-a-reader"}, ' + text[1:])
+    assert vr.main([str(path)]) == 2
+    assert "duplicate key" in capsys.readouterr().err
+
+
+def test_a_roster_with_a_repeated_key_is_unreadable(tmp_path, capsys):
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps(_receipt()))
+    roster = tmp_path / "roster.json"
+    roster.write_text('{"Ana": "aa", "Ana": "bb"}')
+    assert vr.main([str(path), "--roster", str(roster)]) == 2
+    assert "duplicate key" in capsys.readouterr().err
