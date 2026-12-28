@@ -86,7 +86,7 @@ class Transcript:
     def record(self, option: Any, verdicts) -> None:
         canonical_json(option)
         self.entries.append({
-            "option": option,
+            "option": copy.deepcopy(option),
             "verdicts": [
                 {"owner": v.owner, "acceptable": v.acceptable, "score": v.score,
                  "reason": v.reason, "sig": v.sig, "pubkey_hex": v.pubkey_hex,
@@ -98,7 +98,7 @@ class Transcript:
 
     def finalize(self, status: str, decision: Any) -> None:
         canonical_json(decision)
-        self.result = {"status": status, "decision": decision}
+        self.result = {"status": status, "decision": copy.deepcopy(decision)}
 
     def to_dict(self) -> dict:
         return {"entries": self.entries, "result": self.result}

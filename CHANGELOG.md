@@ -18,9 +18,12 @@ omitted.
   verify exactly as before.
 
 ### Fixed
-- `run_consensus` raises `ValueError` when an agent's predicate or utility changes an option during
-  the run. Before, a price edited from 50 to 900 after another owner approved it was still "agreed",
-  and `verify_outcome` returned `True`.
+- `run_consensus` gives each agent its own copy of an option, so a predicate or utility that edits
+  it changes nothing for the other owners. Before, a price edited from 50 to 900 after another owner
+  approved it was still "agreed", and `verify_outcome` returned `True`. The returned decision is a
+  copy too, equal to the option but not the same object.
+- `Transcript.record` and `finalize` store copies, so editing an option or the decision after the
+  run no longer changes the record or its hash.
 - The voice negotiator asks again when an option holds `NaN`, `Infinity` or a number too large for a
   float (`1e400`). Text with braces that is not valid JSON is no longer re-read as `key=value`.
 - `parley_decide` refuses a party with more than 100 red lines or more than 100 utility terms.

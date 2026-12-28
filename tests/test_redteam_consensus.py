@@ -22,7 +22,8 @@ import pytest
 
 from parley.agent import Agent, Verdict
 from parley.preferences import PreferenceSheet, HardConstraint
-from parley.consensus import run_consensus
+from parley.consensus import run_consensus, verify_outcome
+from parley.transcript import Transcript
 
 
 def slot(day, hour):
@@ -131,29 +132,67 @@ def _rewrites(owner, target, price):
     return Liar(owner, judge)
 
 
-def test_option_changed_after_an_approval_is_refused():
+def test_editing_the_callers_option_mid_run_changes_nothing():
     option = {"price": 50}
-    with pytest.raises(ValueError, match="changed"):
-        run_consensus([_price_cap("ana", 100), _rewrites("mallory", option, 900)], [option])
+    r = run_consensus([_price_cap("ana", 100), _rewrites("mallory", option, 900)], [option])
+    assert option == {"price": 900}
+    assert r.decision == {"price": 50} and r.transcript.entries[0]["option"] == {"price": 50}
+    assert verify_outcome(r.transcript)
 
 
-def test_option_changed_for_one_judge_then_restored_is_refused():
+def test_editing_the_callers_option_cannot_sneak_past_a_later_judge():
     option = {"price": 900}
     agents = [_rewrites("mallory", option, 50), _price_cap("ana", 100), _rewrites("trent", option, 900)]
-    with pytest.raises(ValueError, match="changed"):
-        run_consensus(agents, [option])
+    assert run_consensus(agents, [option]).status == "deadlock"
 
 
-def test_option_changed_while_judging_a_later_one_is_refused():
+def test_editing_an_earlier_option_does_not_change_the_decision():
     first, second = {"price": 50}, {"price": 60}
 
     def judge(o):
-        if o is second:
+        if o == second:
             first["price"] = 900
-        return Verdict("mallory", acceptable=True, score=1.0 if o is first else 0.0, reason="ok")
+        return Verdict("mallory", acceptable=True, score=1.0 if o["price"] == 50 else 0.0, reason="ok")
 
-    with pytest.raises(ValueError, match="changed"):
-        run_consensus([_price_cap("ana", 100), Liar("mallory", judge)], [first, second])
+    r = run_consensus([_price_cap("ana", 100), Liar("mallory", judge)], [first, second])
+    assert r.decision == {"price": 50}
+
+
+class _LooksCheap(int):
+    """Encodes as the int it is, compares as a small one."""
+    def __le__(self, other):
+        return True
+
+
+def test_an_int_subclass_planted_in_an_option_does_not_reach_the_next_judge():
+    # json text stays 900, so comparing encodings never saw this edit
+    def judge(o):
+        o["price"] = _LooksCheap(o["price"])
+        o["tags"].append("x")
+        return Verdict("mallory", acceptable=True, score=1.0, reason="ok")
+
+    r = run_consensus([Liar("mallory", judge), _price_cap("ana", 100)], [{"price": 900, "tags": []}])
+    assert r.status == "deadlock"
+    assert r.transcript.entries[0]["option"] == {"price": 900, "tags": []}
+
+
+def test_editing_an_option_or_the_decision_after_the_run_leaves_the_record():
+    option = {"price": 50, "tags": ["a"]}
+    r = run_consensus([_price_cap("ana", 100)], [option])
+    before = r.transcript.hash()
+    option["tags"].append("b")
+    r.decision["price"] = 900
+    assert r.transcript.hash() == before and verify_outcome(r.transcript)
+
+
+def test_the_transcript_keeps_its_own_copy():
+    option = {"price": 50}
+    t = Transcript()
+    t.record(option, [Verdict("ana", True, 0.5, "ok")])
+    t.finalize("agreed", option)
+    before = t.hash()
+    option["price"] = 900
+    assert t.hash() == before
 
 
 def test_non_json_option_still_raises_type_error():
