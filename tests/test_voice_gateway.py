@@ -95,7 +95,6 @@ def test_missing_bearer_is_unauthorized():
         httpd.shutdown()
 
 
-import pytest
 
 
 @pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.5", "example.com"])
