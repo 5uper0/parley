@@ -4,7 +4,7 @@
   POST /consider  -> {"owner","acceptable","score","reason","sig","pubkey_hex"}
 
 Hardening (Exp 0): Ed25519-signed verdicts (coordinator can't alter a bot's signed verdict), optional bearer
-auth, per-client rate limiting, body-size cap, and input validation — closing the
+auth, per-client rate limiting, body-size cap, input validation, and no answers to web pages on loopback — closing the
 preference-extraction and DoS holes. The private sheet never crosses the wire.
 
 Run standalone:  PARLEY_TOKEN=$(openssl rand -hex 16) python -m parley.net.bot --profile ana --port 8101
@@ -12,7 +12,6 @@ Run standalone:  PARLEY_TOKEN=$(openssl rand -hex 16) python -m parley.net.bot -
 import argparse
 import dataclasses
 import hmac
-import ipaddress
 import json
 import math
 import os
@@ -22,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from parley.agent import Agent
 from parley.net.identity import Identity
+from parley.net.loopback import from_web_page, is_loopback as _is_loopback
 from parley.net.profiles import PROFILES
 from parley.preferences import UtilityError
 from parley.transcript import unique_keys
@@ -90,6 +90,9 @@ def _make_handler(agent, identity, auth_token, limiter):
             return hmac.compare_digest(got.encode("utf-8"), f"Bearer {auth_token}".encode("utf-8"))
 
         def do_GET(self):
+            if from_web_page(self):
+                self._send(403, {"error": "forbidden"})
+                return
             if self.path == "/card":
                 card = {"owner": agent.owner, "protocol": "parley/0.1"}
                 if identity:
@@ -99,6 +102,9 @@ def _make_handler(agent, identity, auth_token, limiter):
                 self._send(404, {"error": "not found"})
 
         def do_POST(self):
+            if from_web_page(self):
+                self._send(403, {"error": "forbidden"})
+                return
             if self.path != "/consider":
                 self._send(404, {"error": "not found"})
                 return
@@ -153,15 +159,6 @@ def _make_handler(agent, identity, auth_token, limiter):
             self._send(200, out)
 
     return Handler
-
-
-def _is_loopback(host):
-    if host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
 
 
 def serve(owner, sheet, host="127.0.0.1", port=0, identity="auto",

@@ -47,10 +47,8 @@ refuse, fail-closed clarify. This keeps a spoken commitment provably downstream 
 - **Called by `voice/gateway.py`:** `_Gateway.decide_reply` (deterministic path) computes
   `ev = self.sheet.evaluate(option)` when `extract_option` pinned an option, else `ev = None`, then
   returns `reply_for(ev)`. The result is streamed as the SSE reply.
-- **`voice/brain.py`** reuses the *exact same strings* verbatim in the model's system prompt / expected
-  outputs (e.g. the accept and refuse lines match `ACCEPT`/`REFUSE`), keeping the deterministic and
-  conversational paths' spoken vocabulary identical — but `brain.py` imports the constants indirectly
-  by matching text, not by importing this module.
+- **Called by `voice/brain.py`:** `respond` returns `reply_for(ev)` for the option the model submitted,
+  or `CLARIFY` when there is not exactly one.
 - **parley core:** consumes `Evaluation` from `parley/preferences.py`; produces nothing back to the
   core. Data crossing the boundary is only the chosen constant string.
 
@@ -69,8 +67,7 @@ end-to-end through the gateway and brain:
 - `tests/test_voice_gateway.py` imports `ACCEPT, REFUSE, CLARIFY` and asserts the SSE reply equals the
   right constant for feasible (`ACCEPT`), red-line (`REFUSE`, plus a leak check that `"heir2"`, `"30"`,
   `"red"` are absent), `key=value` (`ACCEPT`), and unparsable (`CLARIFY`) turns.
-- `tests/test_voice_brain.py` asserts the brain's spoken replies equal the same accept/refuse strings
-  after the masked `consider_option` result.
+- `tests/test_voice_brain.py` asserts the brain returns these constants whatever the model writes.
 
 ## Open questions / roadmap
 - **Line variety.** A single fixed line per outcome is intentional (interchangeable, reason-free); if
