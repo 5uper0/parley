@@ -5,6 +5,8 @@ compiles the declarative form into the existing PreferenceSheet/Agent/consensus 
 """
 import json
 
+import pytest
+
 from parley.spec import Constraint, UtilityTerm, PartySpec, DecisionSpec
 
 

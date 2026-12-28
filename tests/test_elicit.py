@@ -464,7 +464,7 @@ def test_a_rejected_red_line_stays_listed_after_a_revision():
     svc = Elicitation(StubElicitor({"hard": [{"attr": "cost", "op": "=<", "value": 700}]}))
     draft = svc.draft_sheet(_interview_with_answers(svc).interview_id)
     revised = svc.revise_sheet(draft.draft_id, {"participant_id": "ana", "token": draft.token,
-                                                "ops": [{"op": "add_claim", "text": "flexible on dates"}]})
+                                                "ops": [{"op": "add_claim", "claim": "flexible on dates"}]})
     assert len(draft.rejected) == 1
     assert revised.rejected == draft.rejected
 
