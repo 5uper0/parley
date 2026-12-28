@@ -66,6 +66,13 @@ omitted.
   the bearer token to another host. A bot behind a redirect must be given its final URL.
 - The LLM calls in `http_elicitor` and the voice negotiator refuse redirects too, so the API key
   stays on the configured host.
+- **Behaviour change:** the voice negotiator speaks only fixed lines picked by code. Before, a model
+  that skipped the check could say "we accept" to an option the owner's sheet rejects. The LLM now
+  only turns speech into one option, so it no longer makes small talk or counter-proposals. Code
+  still cannot check that this option is what the caller said.
+- **Behaviour change:** a bot or voice gateway bound to loopback answers 403 to a `Host` that is not
+  loopback and to any request with an `Origin` header, so a web page cannot query it. A tunnel or
+  proxy in front of one must rewrite `Host` (`voice/README.md`).
 
 ## [0.2.1] - 2026-10-25
 

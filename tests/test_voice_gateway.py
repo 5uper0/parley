@@ -130,3 +130,20 @@ def test_ipv6_loopback_is_recognised():
 ])
 def test_an_attribute_stated_twice_is_not_judged(text):
     assert extract_option([{"role": "user", "content": text}]) is None
+
+
+@pytest.mark.parametrize("headers", [
+    {"Host": "attacker.example"},
+    {"Origin": "https://attacker.example"},
+    {"Origin": "null"},
+])
+def test_a_loopback_gateway_refuses_a_web_page(headers):
+    httpd, url = _start()
+    try:
+        req = urllib.request.Request(url, data=b'{"messages": []}', headers=headers)
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(req, timeout=5)
+        assert e.value.code == 403
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
