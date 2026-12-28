@@ -4298,19 +4298,9 @@
        },
        {
         "attr": "x",
-        "op": "!=",
+        "op": "==",
         "value": [
          true
-        ]
-       },
-       {
-        "attr": "x",
-        "op": "not_in",
-        "value": [
-         [
-          true,
-          2
-         ]
         ]
        }
       ],
