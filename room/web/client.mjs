@@ -92,7 +92,7 @@ export async function getStatus(fetchFn, base, roomId) {
 export async function getResult(fetchFn, base, roomId) {
   const r = await call(fetchFn, base, "GET", `/rooms/${roomId}/result`);
   if (r.status === 425) return null;
-  if (!r.ok) throw new Error(r.data.error);
+  if (!r.ok) throw Object.assign(new Error(r.data.error), { status: r.status });
   return r.data;
 }
 
