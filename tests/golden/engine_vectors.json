@@ -1945,6 +1945,290 @@
    }
   },
   {
+   "name": "recipe_ipad_screentime.json",
+   "spec": {
+    "title": "Weekly iPad rules for an 11-year-old",
+    "options": [
+     {
+      "id": "strict",
+      "label": "Strict: 30 min on school days, off at 19:00",
+      "weekday_min": 30,
+      "weekend_min": 60,
+      "off_hour": 19,
+      "in_bedroom": false,
+      "earned_pct": 0
+     },
+     {
+      "id": "balanced",
+      "label": "Balanced: 60 min on school days, off at 20:00",
+      "weekday_min": 60,
+      "weekend_min": 120,
+      "off_hour": 20,
+      "in_bedroom": false,
+      "earned_pct": 30
+     },
+     {
+      "id": "earn-it",
+      "label": "Earn it: 45 min base, extra time for homework and chores",
+      "weekday_min": 45,
+      "weekend_min": 150,
+      "off_hour": 20,
+      "in_bedroom": false,
+      "earned_pct": 60
+     },
+     {
+      "id": "weekend-only",
+      "label": "Weekends only: none on school days",
+      "weekday_min": 0,
+      "weekend_min": 240,
+      "off_hour": 20,
+      "in_bedroom": false,
+      "earned_pct": 0
+     },
+     {
+      "id": "no-limits",
+      "label": "No limits, iPad stays in the bedroom",
+      "weekday_min": 240,
+      "weekend_min": 300,
+      "off_hour": 23,
+      "in_bedroom": true,
+      "earned_pct": 0
+     }
+    ],
+    "parties": [
+     {
+      "owner": "Mum",
+      "hard": [
+       {
+        "attr": "off_hour",
+        "op": "<=",
+        "value": 21
+       },
+       {
+        "attr": "in_bedroom",
+        "op": "==",
+        "value": false
+       }
+      ],
+      "utility": [
+       {
+        "attr": "weekday_min",
+        "direction": "lower",
+        "lo": 0,
+        "hi": 240
+       }
+      ]
+     },
+     {
+      "owner": "Dad",
+      "hard": [
+       {
+        "attr": "weekday_min",
+        "op": "<=",
+        "value": 120
+       }
+      ],
+      "utility": [
+       {
+        "attr": "earned_pct",
+        "direction": "higher",
+        "lo": 0,
+        "hi": 100
+       }
+      ]
+     },
+     {
+      "owner": "Max",
+      "hard": [
+       {
+        "attr": "weekday_min",
+        "op": ">=",
+        "value": 30
+       }
+      ],
+      "utility": [
+       {
+        "attr": "weekend_min",
+        "direction": "higher",
+        "lo": 0,
+        "hi": 300
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "status": "agreed",
+    "decision": {
+     "id": "earn-it",
+     "label": "Earn it: 45 min base, extra time for homework and chores",
+     "weekday_min": 45,
+     "weekend_min": 150,
+     "off_hour": 20,
+     "in_bedroom": false,
+     "earned_pct": 60
+    },
+    "transcript_hash": "3f869dfbadfdf468ed065b54d92e341d2e7456004c76fc4f723e43d041616527",
+    "entries": [
+     {
+      "option": {
+       "id": "strict",
+       "label": "Strict: 30 min on school days, off at 19:00",
+       "weekday_min": 30,
+       "weekend_min": 60,
+       "off_hour": 19,
+       "in_bedroom": false,
+       "earned_pct": 0
+      },
+      "verdicts": [
+       {
+        "owner": "Mum",
+        "acceptable": true,
+        "score": 0.875,
+        "reason": "ok"
+       },
+       {
+        "owner": "Dad",
+        "acceptable": true,
+        "score": 0.0,
+        "reason": "ok"
+       },
+       {
+        "owner": "Max",
+        "acceptable": true,
+        "score": 0.2,
+        "reason": "ok"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "balanced",
+       "label": "Balanced: 60 min on school days, off at 20:00",
+       "weekday_min": 60,
+       "weekend_min": 120,
+       "off_hour": 20,
+       "in_bedroom": false,
+       "earned_pct": 30
+      },
+      "verdicts": [
+       {
+        "owner": "Mum",
+        "acceptable": true,
+        "score": 0.75,
+        "reason": "ok"
+       },
+       {
+        "owner": "Dad",
+        "acceptable": true,
+        "score": 0.3,
+        "reason": "ok"
+       },
+       {
+        "owner": "Max",
+        "acceptable": true,
+        "score": 0.4,
+        "reason": "ok"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "earn-it",
+       "label": "Earn it: 45 min base, extra time for homework and chores",
+       "weekday_min": 45,
+       "weekend_min": 150,
+       "off_hour": 20,
+       "in_bedroom": false,
+       "earned_pct": 60
+      },
+      "verdicts": [
+       {
+        "owner": "Mum",
+        "acceptable": true,
+        "score": 0.8125,
+        "reason": "ok"
+       },
+       {
+        "owner": "Dad",
+        "acceptable": true,
+        "score": 0.6,
+        "reason": "ok"
+       },
+       {
+        "owner": "Max",
+        "acceptable": true,
+        "score": 0.5,
+        "reason": "ok"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "weekend-only",
+       "label": "Weekends only: none on school days",
+       "weekday_min": 0,
+       "weekend_min": 240,
+       "off_hour": 20,
+       "in_bedroom": false,
+       "earned_pct": 0
+      },
+      "verdicts": [
+       {
+        "owner": "Mum",
+        "acceptable": true,
+        "score": 1.0,
+        "reason": "ok"
+       },
+       {
+        "owner": "Dad",
+        "acceptable": true,
+        "score": 0.0,
+        "reason": "ok"
+       },
+       {
+        "owner": "Max",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "no-limits",
+       "label": "No limits, iPad stays in the bedroom",
+       "weekday_min": 240,
+       "weekend_min": 300,
+       "off_hour": 23,
+       "in_bedroom": true,
+       "earned_pct": 0
+      },
+      "verdicts": [
+       {
+        "owner": "Mum",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
+       },
+       {
+        "owner": "Dad",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
+       },
+       {
+        "owner": "Max",
+        "acceptable": true,
+        "score": 1.0,
+        "reason": "ok"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
    "name": "recipe_kyc.json",
    "spec": {
     "title": "Onboard a new counterparty",
@@ -3312,6 +3596,279 @@
         "acceptable": true,
         "score": 0.75,
         "reason": "ok"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "recipe_vuln_disclosure.json",
+   "spec": {
+    "title": "Coordinated disclosure plan for a critical vulnerability",
+    "options": [
+     {
+      "id": "immediate-full",
+      "label": "Publish full details and exploit today",
+      "days_to_public": 0,
+      "exploit_public": true,
+      "patch_ready": false,
+      "users_warned_first": false
+     },
+     {
+      "id": "30d-details",
+      "label": "Warn users now, publish details in 30 days",
+      "days_to_public": 30,
+      "exploit_public": false,
+      "patch_ready": true,
+      "users_warned_first": true
+     },
+     {
+      "id": "90d-standard",
+      "label": "Standard 90-day window, advisory with the patch",
+      "days_to_public": 90,
+      "exploit_public": false,
+      "patch_ready": true,
+      "users_warned_first": true
+     },
+     {
+      "id": "180d-quiet",
+      "label": "Wait 180 days, no warning until the patch ships",
+      "days_to_public": 180,
+      "exploit_public": false,
+      "patch_ready": true,
+      "users_warned_first": false
+     },
+     {
+      "id": "never-public",
+      "label": "Never publish, fix quietly",
+      "days_to_public": 9999,
+      "exploit_public": false,
+      "patch_ready": true,
+      "users_warned_first": false
+     }
+    ],
+    "parties": [
+     {
+      "owner": "Researcher",
+      "hard": [
+       {
+        "attr": "days_to_public",
+        "op": "<=",
+        "value": 120
+       }
+      ],
+      "utility": [
+       {
+        "attr": "days_to_public",
+        "direction": "lower",
+        "lo": 0,
+        "hi": 180
+       }
+      ]
+     },
+     {
+      "owner": "Vendor",
+      "hard": [
+       {
+        "attr": "exploit_public",
+        "op": "==",
+        "value": false
+       },
+       {
+        "attr": "patch_ready",
+        "op": "==",
+        "value": true
+       }
+      ],
+      "utility": [
+       {
+        "attr": "days_to_public",
+        "direction": "higher",
+        "lo": 0,
+        "hi": 180
+       }
+      ]
+     },
+     {
+      "owner": "Downstream maintainers",
+      "hard": [
+       {
+        "attr": "users_warned_first",
+        "op": "==",
+        "value": true
+       }
+      ],
+      "utility": [
+       {
+        "attr": "days_to_public",
+        "direction": "lower",
+        "lo": 0,
+        "hi": 180
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "status": "agreed",
+    "decision": {
+     "id": "90d-standard",
+     "label": "Standard 90-day window, advisory with the patch",
+     "days_to_public": 90,
+     "exploit_public": false,
+     "patch_ready": true,
+     "users_warned_first": true
+    },
+    "transcript_hash": "2ddf60b23b9cbad18a2ca38e706935fbbb2dceebfc737edfdabbfc21fc363a57",
+    "entries": [
+     {
+      "option": {
+       "id": "immediate-full",
+       "label": "Publish full details and exploit today",
+       "days_to_public": 0,
+       "exploit_public": true,
+       "patch_ready": false,
+       "users_warned_first": false
+      },
+      "verdicts": [
+       {
+        "owner": "Researcher",
+        "acceptable": true,
+        "score": 1.0,
+        "reason": "ok"
+       },
+       {
+        "owner": "Vendor",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
+       },
+       {
+        "owner": "Downstream maintainers",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "30d-details",
+       "label": "Warn users now, publish details in 30 days",
+       "days_to_public": 30,
+       "exploit_public": false,
+       "patch_ready": true,
+       "users_warned_first": true
+      },
+      "verdicts": [
+       {
+        "owner": "Researcher",
+        "acceptable": true,
+        "score": 0.8333333333333334,
+        "reason": "ok"
+       },
+       {
+        "owner": "Vendor",
+        "acceptable": true,
+        "score": 0.16666666666666666,
+        "reason": "ok"
+       },
+       {
+        "owner": "Downstream maintainers",
+        "acceptable": true,
+        "score": 0.8333333333333334,
+        "reason": "ok"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "90d-standard",
+       "label": "Standard 90-day window, advisory with the patch",
+       "days_to_public": 90,
+       "exploit_public": false,
+       "patch_ready": true,
+       "users_warned_first": true
+      },
+      "verdicts": [
+       {
+        "owner": "Researcher",
+        "acceptable": true,
+        "score": 0.5,
+        "reason": "ok"
+       },
+       {
+        "owner": "Vendor",
+        "acceptable": true,
+        "score": 0.5,
+        "reason": "ok"
+       },
+       {
+        "owner": "Downstream maintainers",
+        "acceptable": true,
+        "score": 0.5,
+        "reason": "ok"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "180d-quiet",
+       "label": "Wait 180 days, no warning until the patch ships",
+       "days_to_public": 180,
+       "exploit_public": false,
+       "patch_ready": true,
+       "users_warned_first": false
+      },
+      "verdicts": [
+       {
+        "owner": "Researcher",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
+       },
+       {
+        "owner": "Vendor",
+        "acceptable": true,
+        "score": 1.0,
+        "reason": "ok"
+       },
+       {
+        "owner": "Downstream maintainers",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
+       }
+      ]
+     },
+     {
+      "option": {
+       "id": "never-public",
+       "label": "Never publish, fix quietly",
+       "days_to_public": 9999,
+       "exploit_public": false,
+       "patch_ready": true,
+       "users_warned_first": false
+      },
+      "verdicts": [
+       {
+        "owner": "Researcher",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
+       },
+       {
+        "owner": "Vendor",
+        "acceptable": true,
+        "score": 1.0,
+        "reason": "ok"
+       },
+       {
+        "owner": "Downstream maintainers",
+        "acceptable": false,
+        "score": 0.0,
+        "reason": "red-line"
        }
       ]
      }
