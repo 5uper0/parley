@@ -204,7 +204,7 @@ def elicited_position(ask, say, service: Elicitation, case_id: str, owner: str) 
     say("Nothing becomes binding until you confirm every red line above, by id.")
     ids = [item.item_id for item in draft.hard]
     if ids:
-        say(f"Type 'yes' to confirm all of {', '.join(ids)}, anything else to start over.")
+        say(f"Type 'yes' to confirm all of {', '.join(ids)}, anything else to stop.")
         if ask("  > ").strip().lower() not in ("y", "yes"):
             raise ElicitError("participant declined the draft")
     sheet = service.confirm_sheet(draft.draft_id, {
@@ -382,7 +382,11 @@ def main(argv=None) -> int:
     show_options(say, title, options)
     ask("Everyone happy that these are the options? press enter ")
 
-    parties = collect_positions(ask, say, names, options, service, title, manual)
+    try:
+        parties = collect_positions(ask, say, names, options, service, title, manual)
+    except ElicitError as exc:
+        say(f"Stopped, nothing was decided: {exc}")
+        return 1
     result = DecisionSpec(title=title, options=options, parties=parties).run()
 
     if result.status == "deadlock":

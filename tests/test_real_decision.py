@@ -439,3 +439,26 @@ def test_load_options_refuses_a_duplicate_key(tmp_path):
     path.write_text('[{"price": 900, "price": 100}]')
     with pytest.raises(ValueError, match="duplicate key"):
         rd.load_options(str(path))
+
+
+def test_declining_the_retry_stops_cleanly_and_binds_nothing(tmp_path, monkeypatch):
+    path = tmp_path / "o.json"
+    path.write_text(json.dumps({"title": "Pick a slot", "options": OPTIONS}))
+    out_path = tmp_path / "receipt.json"
+    calls, said = [], []
+
+    def broken(_answers):
+        calls.append(1)
+        return "not a sheet"
+
+    monkeypatch.setenv("PARLEY_API_KEY", "test")
+    monkeypatch.setattr(rd, "http_elicitor", lambda: broken)
+    script = ["", "tue", *[""] * (len(rd.PROMPTS) - 1), "y", "n"]  # options, answers, retry once, give up
+    monkeypatch.setattr(rd, "_default_io", lambda: (scripted(script), lambda *a: said.append(" ".join(a))))
+
+    code = rd.main(["--options", str(path), "--participants", "Ana,Bob", "--receipt", str(out_path)])
+
+    assert code == 1
+    assert len(calls) == 2
+    assert not out_path.exists()
+    assert any(line.startswith("Stopped, nothing was decided") for line in said)
