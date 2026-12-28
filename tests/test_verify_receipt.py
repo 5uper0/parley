@@ -338,3 +338,22 @@ def test_one_is_not_true_in_the_announced_decision(where):
     target = data if where == "receipt" else _owner(data, "Ana")
     target["decision"] = {**target["decision"], "reviewed": 1}
     assert vr.verify(data)["ok"] is False
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda r: r["acceptances"][0].update(accepted="no"),
+    lambda r: r["acceptances"][0].update(owner=["Ana"]),
+    lambda r: r["transcript"]["entries"][0]["verdicts"][0].update(pubkey_hex=["x"]),
+    lambda r: r.update(participants=5),
+    lambda r: r.update(title="\ud800"),
+], ids=["accepted-string", "owner-list", "key-list", "participants-int", "surrogate-title"])
+def test_a_hostile_receipt_fails_without_a_traceback(tmp_path, mutate):
+    receipt = _receipt()
+    mutate(receipt)
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps(receipt))
+    roster = tmp_path / "roster.json"
+    roster.write_text(json.dumps({"Ana": "a" * 64, "Bob": "b" * 64}))
+    run = subprocess.run([sys.executable, SCRIPT, str(path), "--roster", str(roster)],
+                         capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=ROOT))
+    assert run.returncode == 1 and "Traceback" not in run.stderr, run.stderr

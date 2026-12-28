@@ -137,6 +137,8 @@ def verify_transcript(transcript, require_signed: bool = False, expected_session
     if roster is not None or expected_session is not None:
         require_signed = True  # a pin or a session binding on an unsigned verdict binds nothing
     roster = {o: _norm(k) for o, k in roster.items()} if roster is not None else None
+    if require_signed and not transcript.entries:
+        return False
     seen_nonces = set()
     key_of, owners_of = {}, {}
     for entry in transcript.entries:

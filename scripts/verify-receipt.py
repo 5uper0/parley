@@ -58,6 +58,8 @@ def _acceptance(raw: Any, index: int) -> Acceptance:
     unknown = sorted(set(raw) - ACCEPTANCE_KEYS)
     if missing or unknown:
         raise ValueError(f"acceptance {index}: missing {missing}, unknown {unknown}")
+    if not isinstance(raw["owner"], str) or not isinstance(raw["accepted"], bool):
+        raise ValueError(f"acceptance {index}: owner must be a string and accepted true or false")
     return Acceptance(**{k: raw.get(k) for k in ACCEPTANCE_KEYS})
 
 
@@ -81,7 +83,7 @@ def verify(receipt: Any, roster=None) -> dict:
 
     try:
         transcript = Transcript.from_dict(receipt["transcript"])
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         errors.append(f"transcript cannot be rebuilt: {exc}")
         return report
 
@@ -109,6 +111,8 @@ def verify(receipt: Any, roster=None) -> dict:
 
     owners = {v["owner"] for e in transcript.entries for v in e["verdicts"]}
     participants = receipt["participants"]
+    if not (isinstance(participants, list) and all(isinstance(p, str) for p in participants)):
+        participants = None
     if roster is not None:
         # The owner set comes from the owners' own pins, never from the coordinator-written receipt.
         if not (isinstance(roster, dict) and roster and all(isinstance(k, str) for k in roster)):
@@ -336,11 +340,11 @@ def main(argv: Optional[list] = None) -> int:
     try:
         with open(args.receipt, encoding="utf-8") as fh:
             receipt = json.load(fh)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         print(f"cannot read receipt: {exc}", file=sys.stderr)
         return 2
     report = verify(receipt, roster=roster)
-    sys.stdout.write(render(report))
+    sys.stdout.write(render(report).encode("utf-8", "backslashreplace").decode("utf-8"))
     return 0 if report["ok"] else 1
 
 

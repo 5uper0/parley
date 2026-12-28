@@ -108,6 +108,8 @@ class Transcript:
                                      f" (plus session and nonce together when run-bound)")
                 if not isinstance(v["owner"], str):
                     raise ValueError(f"entry {i} verdict {j}: owner must be a string")
+                if not all(v[k] is None or isinstance(v[k], str) for k in ("sig", "pubkey_hex")):
+                    raise ValueError(f"entry {i} verdict {j}: sig and pubkey_hex must be strings or null")
                 if keys > _VERDICT_KEYS and not all(
                         isinstance(v[k], str) and v[k] for k in _BOUND_KEYS):
                     raise ValueError(f"entry {i} verdict {j}: session and nonce must be non-empty strings")
