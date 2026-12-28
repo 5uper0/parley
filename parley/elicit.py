@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from itertools import count
 from typing import Any, Callable, Optional, Union
 
-from .spec import Constraint, PartySpec, UtilityTerm
+from .spec import Constraint, PartySpec, UtilityTerm, negative_limit_error
 from .transcript import unique_keys
 
 # Contract: receives ONE participant's own answers ({prompt_id: text}) and returns plain data —
@@ -215,6 +215,9 @@ def _validate_hard(raw: Any) -> tuple:
         if isinstance(value, str) or not isinstance(value, (list, tuple)):
             return None, (f"Red line '{attr} {op} {value!r}' needs a list of values — which"
                           " values did you mean?"), None
+    if op in ("!=", "not_in") and negative_limit_error(op, value):
+        return None, (f"Red line '{attr} {op} {value!r}' needs plain values of one kind — "
+                      "which exact values are ruled out?"), None
     return Constraint.from_dict({"attr": attr, "op": op, "value": value}), None, None
 
 

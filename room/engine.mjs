@@ -94,6 +94,16 @@ const hasNonFinite = (x) => typeof x === "number" ? !Number.isFinite(x)
   : x !== null && typeof x === "object" && Object.values(x).some(hasNonFinite);
 const isFiniteNumber = (x) => typeof x === "number" && Number.isFinite(x);
 
+const kindOf = (x) => x === null ? "null" : Array.isArray(x) ? "list" : typeof x;
+
+/** parley/spec.py negative_limit_error: scalar limits of one kind, or the line cannot be enforced. */
+function negativeLimitError(op, value) {
+  if (op === "not_in" && !Array.isArray(value)) return "not_in needs a list";
+  const items = (op === "not_in" ? value : [value]).filter((x) => x !== null);
+  if (!items.every((x) => ["string", "number", "boolean"].includes(typeof x))) return `${op} takes text, numbers or booleans`;
+  return new Set(items.map(kindOf)).size > 1 ? `${op} needs items of one kind` : null;
+}
+
 /** What PartySpec.from_dict refuses, checked for the whole sheet before any option is judged. */
 function validateParty(party) {
   const unknown = Object.keys(party).filter((k) => !["owner", "hard", "utility"].includes(k));
@@ -105,6 +115,8 @@ function validateParty(party) {
     if (c.value === undefined || hasNonFinite(c.value)) throw new Error(`${c.op} needs a finite value`);
     if ((c.op === "in" || c.op === "not_in") && !Array.isArray(c.value)) throw new Error(`${c.op} needs a list`);
     if (["<", "<=", ">", ">="].includes(c.op) && !isFiniteNumber(c.value)) throw new Error(`${c.op} needs a number`);
+    const error = (c.op === "!=" || c.op === "not_in") && negativeLimitError(c.op, c.value);
+    if (error) throw new Error(error);
   }
   for (const t of utility) {
     const weight = t.weight === undefined ? 1 : t.weight;
@@ -120,12 +132,12 @@ function validateParty(party) {
   }
 }
 
-const kindOf = (x) => x === null ? "null" : Array.isArray(x) ? "list" : typeof x;
 
 export function checkConstraint(c, option) {
   const val = get(option, c.attr);
   if (val === MISSING) return false;
   if (c.op === "!=" || c.op === "not_in") {
+    if (negativeLimitError(c.op, c.value)) return false;
     // a value of another JSON kind than the limit's is not proof that a negative line held
     const kinds = (c.op === "not_in" ? c.value : [c.value]).filter((x) => x !== null).map(kindOf);
     if (kinds.length && !kinds.includes(kindOf(val))) return false;

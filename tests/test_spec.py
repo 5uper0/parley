@@ -122,7 +122,7 @@ def test_a_negative_red_line_refuses_a_value_of_another_kind(op, limit, value):
 
 @pytest.mark.parametrize("op,limit,value", [
     ("!=", 13, 12.5), ("not_in", ["nuts"], "milk"), ("!=", None, "a"), ("not_in", [], 1),
-    ("not_in", [None, "a"], "b"), ("!=", [1], [2]),
+    ("not_in", [None, "a"], "b"),
 ])
 def test_a_negative_red_line_still_passes_a_different_value_of_the_same_kind(op, limit, value):
     assert Constraint("x", op, limit).check({"x": value}) is True

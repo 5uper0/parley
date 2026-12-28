@@ -14,4 +14,3 @@ def test_not_in_and_ne_reject_container_confusion():
 def test_equal_containers_still_match():
     assert Constraint("x", "==", [1, "a"]).check({"x": [1, "a"]})
     assert Constraint("x", "in", [{"k": [True]}]).check({"x": {"k": [True]}})
-    assert Constraint("x", "!=", [1]).check({"x": [2]})

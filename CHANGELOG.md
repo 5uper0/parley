@@ -18,6 +18,10 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- **Behaviour change:** `!=` and `not_in` take only text, numbers, booleans or `null`, one kind per
+  list. A list or object limit, or a mixed list, is now refused at load, because a value written as
+  another kind passed it (`["13"]` against `!= [13]`). A record that accepted such a value no longer
+  passes `verify_non_betrayal`.
 - `!=` and `not_in` red lines reject a value of another JSON kind than the limit's, in Python and in
   the Room engine. A recipe that mixes kinds under one such line now rejects the odd options.
 - Specs, MCP messages, bot requests and replies, receipts and rosters with a repeated JSON key are

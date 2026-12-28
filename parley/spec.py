@@ -53,6 +53,19 @@ def _kind(x: Any) -> str:
     return "list" if isinstance(x, (list, tuple)) else type(x).__name__
 
 
+def negative_limit_error(op: str, value: Any) -> Optional[str]:
+    """Why a `!=` / `not_in` limit cannot be enforced, or None. Containers and mixed kinds let a
+    value through by being written differently (`["13"]` is not `[13]`)."""
+    if op == "not_in" and not isinstance(value, (list, tuple)):
+        return "operator 'not_in' needs a list value"
+    items = [x for x in (value if op == "not_in" else [value]) if x is not None]
+    if not all(isinstance(x, (str, int, float)) for x in items):
+        return f"operator {op!r} takes text, numbers or booleans, not lists or objects"
+    if len({_kind(x) for x in items}) > 1:
+        return f"operator {op!r} needs items of one kind"
+    return None
+
+
 def validate_options(options: list) -> None:
     """Fail loudly at load: duplicate ids and non-finite numbers would otherwise show up as a
     silent deadlock or a poisoned score."""
@@ -74,7 +87,8 @@ class Constraint:
 
     Missing attribute → fails closed (option not acceptable): a recipe should carry every attr
     its constraints reference. `!=` and `not_in` also fail closed on a value of another JSON kind
-    than the limit's: `["nuts"]`, `null` or `"13"` are not proof that a line held.
+    than the limit's: `["nuts"]`, `null` or `"13"` are not proof that a line held. Their limits are
+    scalars of one kind.
     """
     attr: str
     op: str
@@ -86,6 +100,8 @@ class Constraint:
             return False
         op = self.op
         if op in ("!=", "not_in"):
+            if negative_limit_error(op, self.value):
+                return False
             limits = self.value if op == "not_in" else [self.value]
             kinds = {_kind(x) for x in limits if x is not None}
             if kinds and _kind(val) not in kinds:
@@ -127,6 +143,10 @@ class Constraint:
             raise ValueError(f"operator {op!r} needs a list value")
         if op in ("<", "<=", ">", ">=") and not _is_number(value):
             raise ValueError(f"operator {op!r} needs a number, not booleans or text")
+        if op in ("!=", "not_in"):
+            error = negative_limit_error(op, value)
+            if error:
+                raise ValueError(error)
         return cls(attr=d["attr"], op=op, value=value)
 
 
