@@ -33,6 +33,12 @@ def test_elicit_asks_instead_of_raising(op, limit):
     assert constraint is None and rejected is None and "x" in question
 
 
+@pytest.mark.parametrize("op,limit", [("!=", None), ("not_in", []), ("not_in", [None])])
+def test_a_container_value_never_passes_a_negative_line(op, limit):
+    for val in ([None], {}, ["x"]):
+        assert Constraint("x", op, limit).check({"x": val}) is False
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_js_engine_refuses_the_same_limits():
     engine = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "room", "engine.mjs")

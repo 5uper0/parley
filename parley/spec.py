@@ -100,7 +100,7 @@ class Constraint:
             return False
         op = self.op
         if op in ("!=", "not_in"):
-            if negative_limit_error(op, self.value):
+            if negative_limit_error(op, self.value) or isinstance(val, (list, tuple, dict)):
                 return False
             limits = self.value if op == "not_in" else [self.value]
             kinds = {_kind(x) for x in limits if x is not None}

@@ -77,7 +77,7 @@ _CONSTRAINT_SCHEMA = {
     "properties": {
         "attr": {"type": "string"},
         "op": {"type": "string", "enum": ["==", "!=", "<", "<=", ">", ">=", "in", "not_in"]},
-        "value": {"description": "Compared against option[attr]; a list for in/not_in.",
+        "value": {"description": "Compared against option[attr]; a list for in/not_in; != and not_in take plain values of one kind, not lists or objects.",
                   "maxItems": MAX_CONSTRAINT_VALUES},
     },
     "required": ["attr", "op", "value"],

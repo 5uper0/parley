@@ -137,7 +137,7 @@ export function checkConstraint(c, option) {
   const val = get(option, c.attr);
   if (val === MISSING) return false;
   if (c.op === "!=" || c.op === "not_in") {
-    if (negativeLimitError(c.op, c.value)) return false;
+    if (negativeLimitError(c.op, c.value) || (val !== null && typeof val === "object")) return false;
     // a value of another JSON kind than the limit's is not proof that a negative line held
     const kinds = (c.op === "not_in" ? c.value : [c.value]).filter((x) => x !== null).map(kindOf);
     if (kinds.length && !kinds.includes(kindOf(val))) return false;
