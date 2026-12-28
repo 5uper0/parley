@@ -61,16 +61,13 @@ const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "SoftwareApplication",
+      "@type": "SoftwareSourceCode",
       "@id": "https://parleyprotocol.com/#software",
       name: "Parley",
       url: "https://parleyprotocol.com/",
-      applicationCategory: "DeveloperApplication",
-      operatingSystem: "Any",
       description:
         "One decision among AI agents of different owners: red lines enforced in code, max-min consensus over masked verdicts, and a transcript each owner checks on their own machine. No cryptocurrency or blockchain; self-hosted, open source.",
       license: "https://github.com/5uper0/parley/blob/main/LICENSE",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       codeRepository: "https://github.com/5uper0/parley",
     },
     {
