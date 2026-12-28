@@ -197,6 +197,29 @@ def test_oversized_spec_is_refused_before_it_runs(recipe):
     assert replies[-1]["result"]["isError"] is False
 
 
+@pytest.mark.parametrize("options", ["x" * (mcp.MAX_OPTIONS + 1),
+                                     {str(i): {"n": i} for i in range(mcp.MAX_OPTIONS + 1)}],
+                         ids=["string", "object"])
+def test_options_that_are_not_a_list_cannot_skip_the_caps(options):
+    spec = {"title": "t", "options": options, "parties": [{"owner": "ana"}]}
+    replies, _ = _talk([INIT, _call("parley_decide", {"spec": spec})])
+    result = replies[-1]["result"]
+    assert result["isError"] is True
+    assert "options must be a list of objects" in result["content"][0]["text"]
+
+
+def test_long_owner_name_is_refused(recipe):
+    party = recipe["parties"][0]
+    at_limit = dict(recipe, parties=[dict(party, owner="a" * mcp.MAX_OWNER_CHARS)])
+    over = dict(recipe, parties=[dict(party, owner="a" * (mcp.MAX_OWNER_CHARS + 1))])
+    replies, _ = _talk([INIT, _call("parley_decide", {"spec": at_limit}, 1),
+                        _call("parley_decide", {"spec": over}, 2)])
+    results = {r["id"]: r["result"] for r in replies}
+    assert results[1]["isError"] is False
+    assert results[2]["isError"] is True
+    assert "owner name exceeds the limit" in results[2]["content"][0]["text"]
+
+
 def test_verify_receipt_round_trip_and_tamper(decided):
     ok = _call("parley_verify_receipt",
                {"transcript": decided["transcript"], "sha256": decided["transcript_sha256"]})

@@ -18,6 +18,10 @@ omitted.
   verify exactly as before.
 
 ### Fixed
+- `DecisionSpec.from_dict` and `parley_decide` refuse `options` that is not a list of objects (a
+  string or an object skipped the size limits and lost its attributes), and `parley_decide` limits
+  an owner name to 100 characters. `SheetDraft.review()` lists the claims that will be shared, so
+  the owner sees them before confirming.
 - `verify-receipt.py` fails a record whose verdicts are only partly signed (it could print
   "verified" with nothing checked), and a receipt where one key signs for two owners, or one owner uses two keys across verdicts and
   acceptances.
