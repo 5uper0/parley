@@ -143,7 +143,8 @@ test("/m caps the body even without a content-length header, and the report toke
 });
 
 import { isCounterKey } from "../relay/metrics.mjs";
-import { readCapped, MetricsLimiter } from "../relay/worker.mjs";
+import { MetricsLimiter } from "../relay/worker.mjs";
+import { readCapped } from "../relay/http.mjs";
 
 test("isCounterKey is built from the same sets as the events", () => {
   for (const k of ["page_start", "q_answered_1", "q_answered_4", "result_viewed_ok", "result_refused", "room_created", "joined", "submitted", "room_closed", "rejected_bad-token", "rejected_locked"]) assert.equal(isCounterKey(k), true, k);

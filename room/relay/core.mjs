@@ -8,7 +8,7 @@ import { canonicalJson, Fl, chooseFromEntries, sha256Hex } from "../engine.mjs";
 const HEX = /^[0-9a-f]+$/;
 const MAX_OPTIONS = 8, MAX_OWNERS = 12, MAX_NAME = 64;
 export const BAD_ORGANIZER_CODE = "bad-organizer-key";
-export const BAD_LIMIT = 5, BAD_WINDOW_MS = 10 * 60 * 1000; // P2: per owner, decays; a link holder can slow one owner, never freeze the room
+export const BAD_LIMIT = 5, BAD_WINDOW_MS = 10 * 60 * 1000; // per owner, decays; counts failures only, so a link holder cannot lock anyone out
 export const ROOM_TTL_MS = 30 * 24 * 3600 * 1000; // answers' verdicts are deleted this long after creation
 
 export class RelayError extends Error {
@@ -144,12 +144,16 @@ export const BAD_CODES = new Set(["bad-signature", "bad-verdicts", "bad-organize
 
 export async function submit(room, owner, verdicts, now = Date.now()) {
   if (room.result) fail("room-closed");
-  const live = (room.badStamps[owner] || []).filter((t) => now - t < BAD_WINDOW_MS);
-  if (live.length >= BAD_LIMIT) fail("locked");
+  // Checked before the lock: the owner's own signature always gets through. Junk costs one signature check
+  // (the first bad one stops it), and once locked it is no longer stored.
   try {
     await submitChecked(room, owner, verdicts);
   } catch (e) {
-    if (e instanceof RelayError && BAD_CODES.has(e.code)) room.badStamps[owner] = [...live, now];
+    if (e instanceof RelayError && BAD_CODES.has(e.code)) {
+      const live = (room.badStamps[owner] || []).filter((t) => now - t < BAD_WINDOW_MS);
+      if (live.length >= BAD_LIMIT) fail("locked");
+      room.badStamps[owner] = [...live, now];
+    }
     throw e;
   }
 }

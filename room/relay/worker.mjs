@@ -1,7 +1,7 @@
 // Cloudflare Worker entry. One Durable Object per room; its id is the secret room link.
 // The relay holds an option list, public keys and signed masked verdicts. Never sheets.
 
-import { serialHandler } from "./http.mjs";
+import { serialHandler, readCapped } from "./http.mjs";
 import { rateAllow, ROOM_TTL_MS } from "./core.mjs";
 import { MAX_BODY_BYTES, isCounterKey, beaconKey, bump, prune, dayOf, weeklyReport, relayEventFor } from "./metrics.mjs";
 
@@ -125,21 +125,6 @@ async function counted(env, ctx, request, path, run, roomId) {
     if (ctx?.waitUntil) ctx.waitUntil(p);
   }
   return res;
-}
-
-/** Reads at most `max` bytes of the body, whatever the headers claim; null if it is longer. */
-export async function readCapped(request, max) {
-  if (!request.body) return "";
-  const reader = request.body.getReader(), parts = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > max) { await reader.cancel(); return null; }
-    parts.push(value);
-  }
-  return new TextDecoder().decode(Uint8Array.from(parts.flatMap((p) => [...p])));
 }
 
 async function sameToken(given, expected) {
