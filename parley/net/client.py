@@ -12,12 +12,15 @@ because it checks each signature against the key embedded beside it. The signatu
 checked by `verify_transcript`; the core client imports no crypto.
 """
 import json
-import math
 import secrets
 import string
+import time
 import urllib.request
 
 from parley.agent import Verdict
+
+
+MAX_REPLY = 16384  # a masked verdict or a card is a few hundred bytes
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -54,7 +57,7 @@ class RemoteAgent:
     def _get(self, path):
         req = urllib.request.Request(self.url + path, headers=self._headers())
         with opener.open(req, timeout=self.timeout) as r:
-            return json.loads(r.read())
+            return _read_json(r, self.timeout)
 
     def bind(self, session: str) -> None:
         """Tie every following question to this run: the room chooses the session id, and a fresh
@@ -70,7 +73,7 @@ class RemoteAgent:
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(self.url + "/consider", data=body, headers=self._headers())
         with opener.open(req, timeout=self.timeout) as r:
-            d = json.loads(r.read())
+            d = _read_json(r, self.timeout)
         if not _well_formed(d, self.owner):
             raise ValueError(f"malformed verdict from {self.url}")
         if self.pubkey_hex is not None and (d.get("pubkey_hex") != self.pubkey_hex
@@ -86,6 +89,21 @@ class RemoteAgent:
         )
 
 
+def _read_json(r, timeout):
+    """The socket timeout is per read, so a reply also gets a total deadline and a size cap."""
+    deadline, buf = time.monotonic() + timeout, b""
+    while chunk := r.read1(4096):
+        buf += chunk
+        if len(buf) > MAX_REPLY or time.monotonic() > deadline:
+            raise ValueError("reply too large or too slow")
+    try:
+        d = json.loads(buf)
+        json.dumps(d, ensure_ascii=False).encode("utf-8")  # a lone surrogate makes the record unhashable
+    except RecursionError:
+        raise ValueError("reply nested too deep") from None
+    return d
+
+
 def _is_hex(value) -> bool:
     """An Ed25519 public key is 32 bytes, so exactly 64 hex digits."""
     return isinstance(value, str) and len(value) == 64 and all(c in string.hexdigits for c in value)
@@ -99,7 +117,7 @@ def _well_formed(d, owner) -> bool:
         d.get("owner") == owner
         and isinstance(acceptable, bool)
         and isinstance(score, (int, float)) and not isinstance(score, bool)
-        and math.isfinite(score) and 0.0 <= score <= 1.0
+        and 0 <= score <= 1  # also refuses NaN
         and d.get("reason") == ("ok" if acceptable else "red-line")
         and all(d.get(k) is None or isinstance(d[k], str) for k in ("sig", "pubkey_hex", "session", "nonce"))
     )

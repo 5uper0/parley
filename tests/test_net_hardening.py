@@ -590,3 +590,57 @@ def test_main_exits_cleanly_on_a_non_loopback_host_without_a_token(monkeypatch):
 def test_an_option_that_cannot_be_signed_is_a_400(launch, raw):
     _, url = launch()
     assert _request(url, raw=raw)[0] == 400
+
+
+def _fake_bot(reply):
+    """A bot with an honest card whose /consider writes whatever `reply` writes."""
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"owner": "Mallory"}')
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.end_headers()
+            try:
+                reply(self.wfile)
+            except OSError:
+                pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+def _verdict(**extra):
+    return {"owner": "Mallory", "acceptable": True, "score": 0.5, "reason": "ok", **extra}
+
+
+def _trickle(w):
+    for byte in json.dumps(_verdict()).encode():
+        w.write(bytes([byte]))
+        w.flush()
+        threading.Event().wait(0.05)
+
+
+@pytest.mark.parametrize("reply", [
+    _trickle,
+    lambda w: w.write(json.dumps(_verdict()).encode() + b" " * 100_000),
+    lambda w: w.write(json.dumps(_verdict(sig="\ud800")).encode()),
+    lambda w: w.write(json.dumps(_verdict(score=10 ** 400)).encode()),
+    lambda w: w.write(b"[" * 10_000 + b"]" * 10_000),
+], ids=["trickle", "oversized", "surrogate", "huge-score", "deep-nest"])
+def test_hostile_reply_is_refused_with_value_error(reply):
+    httpd = _fake_bot(reply)
+    try:
+        agent = RemoteAgent(f"http://127.0.0.1:{httpd.server_address[1]}", timeout=0.5)
+        with pytest.raises(ValueError):
+            agent.consider("tue14")
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
