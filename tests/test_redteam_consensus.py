@@ -18,6 +18,8 @@ The honest result max-min gives:
 
 These tests are the executable statement of that boundary. Keep them green.
 """
+import pytest
+
 from parley.agent import Agent, Verdict
 from parley.preferences import PreferenceSheet, HardConstraint
 from parley.consensus import run_consensus
@@ -114,3 +116,46 @@ def test_strategic_score_shifts_pick_only_within_the_feasible_set():
     assert r.decision != slot("tue", 12)
     # ...but the winner still clears EVERY honest red line — harm is bounded to feasible options.
     assert r.decision["hour"] >= 12 and r.decision["day"] != "fri"
+
+
+# --- SAFETY: a predicate runs in-process, so it can reach into the option itself ---
+
+def _price_cap(owner, cap):
+    return Agent(owner, PreferenceSheet(owner, hard=[HardConstraint("cap", lambda o: o["price"] <= cap)]))
+
+
+def _rewrites(owner, target, price):
+    def judge(_):
+        target["price"] = price
+        return Verdict(owner, acceptable=True, score=0.5, reason="ok")
+    return Liar(owner, judge)
+
+
+def test_option_changed_after_an_approval_is_refused():
+    option = {"price": 50}
+    with pytest.raises(ValueError, match="changed"):
+        run_consensus([_price_cap("ana", 100), _rewrites("mallory", option, 900)], [option])
+
+
+def test_option_changed_for_one_judge_then_restored_is_refused():
+    option = {"price": 900}
+    agents = [_rewrites("mallory", option, 50), _price_cap("ana", 100), _rewrites("trent", option, 900)]
+    with pytest.raises(ValueError, match="changed"):
+        run_consensus(agents, [option])
+
+
+def test_option_changed_while_judging_a_later_one_is_refused():
+    first, second = {"price": 50}, {"price": 60}
+
+    def judge(o):
+        if o is second:
+            first["price"] = 900
+        return Verdict("mallory", acceptable=True, score=1.0 if o is first else 0.0, reason="ok")
+
+    with pytest.raises(ValueError, match="changed"):
+        run_consensus([_price_cap("ana", 100), Liar("mallory", judge)], [first, second])
+
+
+def test_non_json_option_still_raises_type_error():
+    with pytest.raises(TypeError):
+        run_consensus([Liar("ana", lambda o: Verdict("ana", True, 0.5, "ok"))], [{"days": {1, 2}}])
