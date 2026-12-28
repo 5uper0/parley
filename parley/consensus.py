@@ -94,6 +94,8 @@ def verify_outcome(transcript: Transcript, *,
         return False
     feasible: List[Tuple[Any, float, float]] = []
     roster = None if expected_owners is None else sorted(expected_owners)
+    if roster and not transcript.entries and expected_options is None:
+        return False
     for entry in transcript.entries:
         verdicts = entry["verdicts"]
         if not all(isinstance(v["owner"], str) and isinstance(v["acceptable"], bool) for v in verdicts):

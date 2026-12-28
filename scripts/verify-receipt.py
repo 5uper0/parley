@@ -58,6 +58,8 @@ def _acceptance(raw: Any, index: int) -> Acceptance:
     unknown = sorted(set(raw) - ACCEPTANCE_KEYS)
     if missing or unknown:
         raise ValueError(f"acceptance {index}: missing {missing}, unknown {unknown}")
+    if not isinstance(raw["owner"], str) or not isinstance(raw["accepted"], bool):
+        raise ValueError(f"acceptance {index}: owner must be a string and accepted true or false")
     return Acceptance(**{k: raw.get(k) for k in ACCEPTANCE_KEYS})
 
 
@@ -76,12 +78,20 @@ def verify(receipt: Any, roster=None) -> dict:
     if missing:
         errors.append(f"receipt is missing required field(s): {', '.join(missing)}")
         return report
+    if not all(isinstance(receipt[k], str) for k in ("title", "status", "transcript_hash")):
+        errors.append("title, status and transcript_hash must be strings")
+        return report
+    try:
+        json.dumps(receipt["decision"])
+    except RecursionError:
+        errors.append("decision is nested too deep")
+        return report
     report["title"], report["status"] = receipt["title"], receipt["status"]
     report["decision"] = receipt["decision"]
 
     try:
         transcript = Transcript.from_dict(receipt["transcript"])
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         errors.append(f"transcript cannot be rebuilt: {exc}")
         return report
 
@@ -109,6 +119,8 @@ def verify(receipt: Any, roster=None) -> dict:
 
     owners = {v["owner"] for e in transcript.entries for v in e["verdicts"]}
     participants = receipt["participants"]
+    if not (isinstance(participants, list) and all(isinstance(p, str) for p in participants)):
+        participants = None
     if roster is not None:
         # The owner set comes from the owners' own pins, never from the coordinator-written receipt.
         if not (isinstance(roster, dict) and roster and all(isinstance(k, str) for k in roster)):
@@ -205,7 +217,7 @@ def verify(receipt: Any, roster=None) -> dict:
                 if (crypto is not None and all_signed) else None)
     unanimous = agreement(transcript, accs, verifier=verifier,
                           participants=set(participants) if roster_ok else None)
-    unanimous_ok = unanimous == receipt["unanimous_acceptance"]
+    unanimous_ok = unanimous is receipt["unanimous_acceptance"]
     report["unanimous"] = {"recomputed": unanimous, "claimed": receipt["unanimous_acceptance"],
                            "with_signatures": verifier is not None, "ok": unanimous_ok}
     if not unanimous_ok:
@@ -336,11 +348,11 @@ def main(argv: Optional[list] = None) -> int:
     try:
         with open(args.receipt, encoding="utf-8") as fh:
             receipt = json.load(fh)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         print(f"cannot read receipt: {exc}", file=sys.stderr)
         return 2
     report = verify(receipt, roster=roster)
-    sys.stdout.write(render(report))
+    sys.stdout.write(render(report).encode("utf-8", "backslashreplace").decode("utf-8"))
     return 0 if report["ok"] else 1
 
 

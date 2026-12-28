@@ -12,7 +12,7 @@ import json
 import pytest
 
 from parley.agent import Agent, Verdict
-from parley.consensus import run_consensus
+from parley.consensus import run_consensus, verify_outcome
 from parley.preferences import HardConstraint, PreferenceSheet
 from parley.ratify import Acceptance, RatifyError, acceptance_payload, agreement, ratify
 from parley.transcript import Transcript
@@ -280,3 +280,20 @@ def test_acceptance_payload_distinguishes_a_tuple_decision_from_an_equal_valued_
     a = acceptance_payload("ana", (1, 2), "0" * 64, True)
     b = acceptance_payload("ana", [1, 2], "0" * 64, True)
     assert a != b
+
+
+@pytest.mark.parametrize("answer", ["no", "false", [0], 1, 2.5])
+def test_only_a_boolean_true_is_a_yes(answer):
+    t = agreed().transcript
+    accs = [ratify(ana_sheet(), t, accept=True), ratify(bob_sheet(), t, accept=True)]
+    assert agreement(t, accs) is True
+    accs[1] = dataclasses.replace(accs[1], accepted=answer)
+    assert agreement(t, accs) is False
+    with pytest.raises(RatifyError):
+        ratify(bob_sheet(), t, accept=answer)
+
+
+def test_an_emptied_record_fails_a_pinned_roster():
+    t = Transcript.from_dict({"entries": [], "result": {"status": "deadlock", "decision": None}})
+    assert verify_outcome(t, expected_owners=["ana", "bob"]) is False
+    assert verify_outcome(t, expected_owners=["ana", "bob"], expected_options=[]) is True

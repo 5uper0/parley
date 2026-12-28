@@ -69,6 +69,8 @@ def ratify(sheet: PreferenceSheet, transcript: Transcript, accept: bool,
     an agreement. An "agreed" record with no decision is refused outright: the replay would
     short-circuit on the null decision, so nothing would actually be checked.
     """
+    if not isinstance(accept, bool):
+        raise RatifyError("accept must be true or false")
     if transcript.result is None:
         raise RatifyError("nothing to ratify: the parley has not been finalized")
     status, decision = transcript.result.get("status"), transcript.result.get("decision")
@@ -123,7 +125,7 @@ def agreement(transcript: Transcript, acceptances: Sequence[Acceptance],
         return False
     seen = set()
     for a in acceptances:
-        if (a.owner not in owners or not a.accepted
+        if (not isinstance(a.owner, str) or a.owner not in owners or a.accepted is not True
                 or a.transcript_hash != expected_hash or not same_json(a.decision, decision)):
             return False
         if verifier is not None and not verifier(a):
