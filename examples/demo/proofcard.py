@@ -31,7 +31,7 @@ STYLE = """
 .card .scn{font-size:20px;font-weight:700;color:var(--n900);letter-spacing:-.01em;font-family:var(--sans)}
 .card .parties{font-size:13px;color:var(--n500);margin-top:4px;font-family:var(--sans)}
 .card .row{display:flex;gap:13px;align-items:flex-start;padding:13px 15px;border-radius:12px;margin-top:14px;font-family:var(--sans)}
-.card .row.block{background:var(--redline-sub)}.card .row.ok{background:var(--verify-sub)}
+.card .row.block{background:var(--redline-sub)}.card .row.ok{background:var(--verify-sub)}.card .row.none{background:var(--n100)}
 .card .row b{color:var(--n900);font-size:15px}.card .row .sub{font-size:13px;color:var(--n600)}
 .card .mark{font-family:var(--mono);font-weight:700;font-size:18px;line-height:1.4}
 .card .row.block .mark{color:var(--redline-600)}.card .row.ok .mark{color:var(--verify-600)}
@@ -51,6 +51,8 @@ _ES = {
     "private": "cada una con límites privados",
     "agreed": "Elegida",
     "agreed_sub": "criterio max-min: se mejora la situación de la parte menos favorecida. Ninguna hoja declarada fue contradicha.",
+    "deadlock": "Sin acuerdo",
+    "deadlock_sub": "Ninguna opción respeta los límites privados de todas las partes.",
     "ok": "✓ verificado · detecta alteraciones · ninguna hoja declarada contradicha",
     "bad": "sin verificar",
     "foot": "parley · decisiones entre varias partes · autoalojado · sin cripto · repítelo tú mismo",
@@ -83,6 +85,8 @@ _EN = {
     "private": "each with private red lines",
     "agreed": "Agreed",
     "agreed_sub": "max-min consensus — the least-happy party lifted. No party's red line was crossed; each owner can check their own.",
+    "deadlock": "Deadlock",
+    "deadlock_sub": "No option cleared every party's red lines.",
     "ok": "✓ checked on the sample's sheets · tamper-evident · no red line crossed",
     "bad": "unverified",
     "foot": "parley · decisions between parties with private limits · self-hosted · no crypto · replay it yourself",
@@ -125,7 +129,6 @@ def card_html(data: dict, lang: str = "en") -> str:
     T = LANGS[lang]
     parties = " · ".join(e(p["owner"]) for p in data["parties"])
     short_hash = data["hash"][:12] + "…"
-    dec_label = e(str(decision.get("label", decision.get("id")))) if decision else "HONEST DEADLOCK"
     block_html = ""
     if blocked:
         rev = blocked.get("revenue")
@@ -134,6 +137,11 @@ def card_html(data: dict, lang: str = "en") -> str:
             f'<div class="row block"><span class="mark">✕</span><div>'
             f'<b>{T["pushed"]} "{e(str(blocked.get("label", blocked.get("id"))))}"{rev_txt}</b><br>'
             f'<span class="sub">{T["blocked"]}</span></div></div>')
+    if decision is None:
+        mark, kind, head, sub = "–", "none", T["deadlock"], T["deadlock_sub"]
+    else:
+        mark, kind, sub = "✓", "ok", T["agreed_sub"]
+        head = f'{T["agreed"]}: "{e(str(decision.get("label", decision.get("id"))))}"'
     verified = all(data["non_betrayal"].values())
     ok_txt = T["ok"] if verified else T["bad"]
     return f"""<div class="card">
@@ -142,9 +150,9 @@ def card_html(data: dict, lang: str = "en") -> str:
   <div class="scn">{e(data["title"])}</div>
   <div class="parties">{len(data["parties"])} {T["parties"]}: {parties} — {T["private"]}</div>
   {block_html}
-  <div class="row ok"><span class="mark">✓</span><div>
-    <b>{T["agreed"]}: "{dec_label}"</b><br>
-    <span class="sub">{T["agreed_sub"]}</span></div></div>
+  <div class="row {kind}"><span class="mark">{mark}</span><div>
+    <b>{head}</b><br>
+    <span class="sub">{sub}</span></div></div>
   <div class="receipt"><span><span style="color:var(--n500)">sha256</span> {short_hash}</span>
     <span class="ok">{ok_txt}</span></div>
   <div class="foot">{T["foot"]}</div>
@@ -155,13 +163,18 @@ def _head_meta(data: dict, path, lang: str = "en") -> str:
     """Title/description/canonical/OG/Twitter, derived from the scenario data (same tag shape as
     landing/src/layouts/Layout.astro). Nothing here touches the card body."""
     _, decision = _blocked_and_decision(data)
-    dec_label = decision.get("label", decision.get("id")) if decision else "HONEST DEADLOCK"
     parties = " · ".join(p["owner"] for p in data["parties"])
     title = f'{data["title"]} · {LANGS[lang]["title"]}'
     situation = (data.get("presentation") or {}).get("situation")
-    description = situation or (
-        f'{len(data["parties"])} rival parties ({parties}) reached "{dec_label}" by max-min '
-        f'consensus. Every private red line held; the receipt is verifiable.')
+    if situation:
+        description = situation
+    elif decision is None:
+        description = f'{LANGS[lang]["deadlock"]}. {LANGS[lang]["deadlock_sub"]}'
+    else:
+        description = (
+            f'{len(data["parties"])} rival parties ({parties}) reached '
+            f'"{decision.get("label", decision.get("id"))}" by max-min consensus. '
+            f'Every private red line held; the receipt is verifiable.')
     t, d = html.escape(title, quote=True), html.escape(description, quote=True)
     url = f"{SITE}{path}" if path else None
     tags = [
@@ -260,7 +273,7 @@ def main():
     slug = os.path.splitext(os.path.basename(out))[0]
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(build_card(data, path=f"/demo/{slug}"))
-    print(f"wrote proof-card: {out}  (decision={data['decision']['id']}, verified={all(data['non_betrayal'].values())})")
+    print(f"wrote proof-card: {out}  (decision={data['decision']['id'] if data['decision'] else 'deadlock'}, verified={all(data['non_betrayal'].values())})")
 
 
 if __name__ == "__main__":
