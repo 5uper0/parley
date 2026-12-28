@@ -682,5 +682,5 @@ def test_a_repeated_key_cannot_flip_a_verdict():
 
 def test_a_bot_refuses_a_question_with_a_repeated_key(launch):
     httpd, url = launch()
-    status, _ = _request(url, raw=b'{"option":"tue14","option":"fri9"}', headers=_bearer())[:2]
+    status, _ = _request(url, raw=b'{"option":{"day":"mon","hour":9},"option":{"day":"mon","hour":9}}', headers=_bearer())[:2]
     assert status == 400
