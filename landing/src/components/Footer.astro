@@ -8,9 +8,9 @@ interface Props {
 }
 const { lang = "en" } = Astro.props;
 const T = {
-  en: { product: "Product", learn: "Learn", other: "Other languages", project: "Project", demo: "Demo", verify: "Verify a receipt", mcp: "MCP setup", fair: "Fair negotiation", red: "Red lines", group: "Group decisions", contact: "Contact / Discussions", email: "Email", press: "Press", privacy: "Privacy", cookies: "Cookie settings", tag: "Open source Python library.", nav: "Footer" },
-  es: { product: "Producto", learn: "Guías", other: "Otros idiomas", project: "Proyecto", demo: "Demo", verify: "Verificar un recibo", mcp: "Configurar MCP", fair: "Negociación justa", red: "Líneas rojas", group: "Decisiones de grupo", contact: "Contacto / Discusiones", email: "Correo", press: "Prensa", privacy: "Privacidad", cookies: "Ajustes de cookies", tag: "Biblioteca Python de código abierto.", nav: "Pie de página" },
-  uk: { product: "Продукт", learn: "Посібники", other: "Інші мови", project: "Проєкт", demo: "Демо", verify: "Перевірити квитанцію", mcp: "Налаштування MCP", fair: "Чесні переговори", red: "Червоні лінії", group: "Групові рішення", contact: "Контакт / Обговорення", email: "Пошта", press: "Преса", privacy: "Конфіденційність", cookies: "Налаштування cookies", tag: "Python-бібліотека з відкритим кодом.", nav: "Нижня навігація" },
+  en: { product: "Product", learn: "Learn", other: "Other languages", project: "Project", demo: "Demo", verify: "Verify a receipt", mcp: "MCP setup", fair: "Fair negotiation", red: "Red lines", group: "Group decisions", deadlock: "Honest deadlock", chain: "Consensus without a blockchain", limits: "Agreeing without revealing limits", two: "Two agents, two owners", contact: "Contact / Discussions", email: "Email", press: "Press", privacy: "Privacy", cookies: "Cookie settings", tag: "Open source Python library.", nav: "Footer" },
+  es: { product: "Producto", learn: "Guías", other: "Otros idiomas", project: "Proyecto", demo: "Demo", verify: "Verificar un recibo", mcp: "Configurar MCP", fair: "Negociación justa", red: "Líneas rojas", group: "Decisiones de grupo", deadlock: "Bloqueo honesto", chain: "Consenso sin blockchain", limits: "Acordar sin revelar límites", two: "Dos agentes, dos dueños", contact: "Contacto / Discusiones", email: "Correo", press: "Prensa", privacy: "Privacidad", cookies: "Ajustes de cookies", tag: "Biblioteca Python de código abierto.", nav: "Pie de página" },
+  uk: { product: "Продукт", learn: "Посібники", other: "Інші мови", project: "Проєкт", demo: "Демо", verify: "Перевірити квитанцію", mcp: "Налаштування MCP", fair: "Чесні переговори", red: "Червоні лінії", group: "Групові рішення", deadlock: "Чесний глухий кут", chain: "Консенсус без блокчейну", limits: "Згода без розкриття меж", two: "Два агенти, два власники", contact: "Контакт / Обговорення", email: "Пошта", press: "Преса", privacy: "Конфіденційність", cookies: "Налаштування cookies", tag: "Python-бібліотека з відкритим кодом.", nav: "Нижня навігація" },
 }[lang];
 // Destination pages are English; label language follows the page, the link says so.
 const hl = lang === "en" ? undefined : "en";
@@ -30,6 +30,10 @@ const groups: { title: string; links: FooterLink[] }[] = [
       { href: "/fair-multi-agent-negotiation/", label: T.fair },
       { href: "/llm-agent-red-lines/", label: T.red },
       { href: "/fair-group-decision-private-limits/", label: T.group },
+      { href: "/honest-deadlock-multi-agent-consensus/", label: T.deadlock },
+      { href: "/consensus-protocol-for-ai-agents-no-blockchain/", label: T.chain },
+      { href: "/ai-agents-agree-without-revealing-private-limits/", label: T.limits },
+      { href: "/two-agents-two-owners/", label: T.two },
     ],
   },
   {

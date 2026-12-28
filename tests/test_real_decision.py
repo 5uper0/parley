@@ -492,3 +492,17 @@ def test_a_malformed_key_stops_before_any_call_and_is_never_printed(tmp_path, mo
 
     assert rd.main(["--options", str(path), "--participants", "Ana,Bob"]) == 2
     assert said and "sk-secret" not in "".join(said)
+
+
+def test_clear_wipes_the_scrollback_not_only_the_visible_screen():
+    assert rd.CLEAR.index("\033[2J") < rd.CLEAR.index("\033[3J")  # 2J may push the screen into scrollback
+
+
+def test_manual_position_refuses_an_unknown_attribute_and_asks_again():
+    ask = scripted(["Day == Tuesday", "day == Tuesday", "", "Cost 30 2", "cost 30 2", ""])
+    out, say = collector()
+    spec = rd.manual_position(ask, say, "Ana", OPTIONS)
+
+    assert [c.attr for c in spec.hard] == ["day"]
+    assert [t.attr for t in spec.utility] == ["cost"]
+    assert sum("unknown attribute" in line for line in out) == 2

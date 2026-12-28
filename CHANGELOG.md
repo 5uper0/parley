@@ -21,6 +21,8 @@ omitted.
 - Room page: a months or money limit the browser cannot read ("100 €") shows the "not valid" message
   instead of counting as no limit. A reissued link opened on the same phone starts a fresh seat, and
   a failed poll no longer ends the waiting screen.
+- Examples: `real_decision.py` clears the terminal scrollback between participants and refuses an
+  unknown attribute in manual mode; `proofcard.py` shows a deadlock as one instead of "Agreed".
 - `RemoteAgent` refuses an option that changes when sent as JSON (a tuple, a non-text key), so a
   remote red line judges the same option the room records. The demo bot profiles refuse a day they
   do not know, and a bot answers 400 when a predicate raises any error.
