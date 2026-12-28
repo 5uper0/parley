@@ -53,6 +53,7 @@ import importlib
 import json
 import os
 import sys
+from http.client import HTTPException
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -183,7 +184,7 @@ def elicited_position(ask, say, service: Elicitation, case_id: str, owner: str) 
         while True:
             try:
                 return service.draft_sheet(interview.interview_id)
-            except (ElicitError, OSError, KeyError, IndexError, TypeError) as exc:
+            except (ElicitError, HTTPException, OSError, KeyError, IndexError, TypeError) as exc:
                 # OSError is an HTTP error or a timeout; the rest is a reply without `choices`
                 say(f"Extraction failed: {exc}")
                 if ask("  Try again? [y/N] > ").strip().lower() not in ("y", "yes"):
@@ -375,7 +376,12 @@ def main(argv=None) -> int:
     manual = args.manual or not os.environ.get("PARLEY_API_KEY")
     service = None
     if not manual:
-        service = Elicitation(http_elicitor(os.environ["PARLEY_API_KEY"].strip()))
+        key = os.environ["PARLEY_API_KEY"].strip()
+        if not all("!" <= c <= "~" for c in key):
+            # urllib quotes a bad header value in its error, which would put the key on screen
+            say("PARLEY_API_KEY has spaces, line breaks or other odd characters in it.")
+            return 2
+        service = Elicitation(http_elicitor(key))
     else:
         say("Running in manual mode: no model is involved, you state your own constraints.")
         say()
