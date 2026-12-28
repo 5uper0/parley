@@ -70,6 +70,9 @@ want, the first three items are on the v0.2 roadmap. Outcome verification closed
 matches the announced decision. On its own it checks the owner set only against the record itself,
 so a coordinator that drops one owner from every entry still passes; pass
 `expected_owners=<the roster you expect>` and every entry must carry exactly that owner set.
+The options work the same way: a coordinator that drops an option's whole entry, the real winner
+included, still passes unless you pass `expected_options=<the list you agreed to ask, in order>`.
+`scripts/verify-receipt.py` and the MCP server do not check the option list.
 `scripts/verify-receipt.py` passes the receipt's `participants`, which the coordinator also wrote,
 so that binding holds only if the holder checks that list against who actually took part.
 

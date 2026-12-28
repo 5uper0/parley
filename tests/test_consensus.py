@@ -248,3 +248,14 @@ def test_an_honest_record_passes_against_its_own_roster():
     assert verify_outcome(r.transcript, expected_owners=("bob", "ana")) is True
     assert verify_outcome(r.transcript, expected_owners=["ana", "bob", "cara"]) is False
     assert verify_outcome(r.transcript, expected_owners=["ana", "ana", "bob"]) is False
+
+
+def test_verify_outcome_with_expected_options_rejects_a_dropped_option():
+    options = [slot("mon", 15), slot("tue", 15)]
+    r = run_consensus([_fixed(n, {"mon": 0.9, "tue": 0.2}) for n in ("Ana", "Bob")], options)
+    assert verify_outcome(r.transcript, expected_options=options) is True
+
+    del r.transcript.entries[0]  # the coordinator hides the real winner and announces the runner-up
+    r.transcript.result["decision"] = options[1]
+    assert verify_outcome(r.transcript) is True
+    assert verify_outcome(r.transcript, expected_options=options) is False
