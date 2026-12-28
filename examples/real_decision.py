@@ -53,6 +53,7 @@ import importlib
 import json
 import os
 import sys
+from http.client import HTTPException
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -183,10 +184,11 @@ def elicited_position(ask, say, service: Elicitation, case_id: str, owner: str) 
         while True:
             try:
                 return service.draft_sheet(interview.interview_id)
-            except ElicitError as exc:
+            except (ElicitError, HTTPException, OSError, KeyError, IndexError, TypeError) as exc:
+                # OSError is an HTTP error or a timeout; the rest is a reply without `choices`
                 say(f"Extraction failed: {exc}")
                 if ask("  Try again? [y/N] > ").strip().lower() not in ("y", "yes"):
-                    raise
+                    raise ElicitError(str(exc)) from exc
 
     draft = extract()
     while draft.needs_clarification:
@@ -204,7 +206,7 @@ def elicited_position(ask, say, service: Elicitation, case_id: str, owner: str) 
     say("Nothing becomes binding until you confirm every red line above, by id.")
     ids = [item.item_id for item in draft.hard]
     if ids:
-        say(f"Type 'yes' to confirm all of {', '.join(ids)}, anything else to start over.")
+        say(f"Type 'yes' to confirm all of {', '.join(ids)}, anything else to stop.")
         if ask("  > ").strip().lower() not in ("y", "yes"):
             raise ElicitError("participant declined the draft")
     sheet = service.confirm_sheet(draft.draft_id, {
@@ -374,7 +376,12 @@ def main(argv=None) -> int:
     manual = args.manual or not os.environ.get("PARLEY_API_KEY")
     service = None
     if not manual:
-        service = Elicitation(http_elicitor())
+        key = os.environ["PARLEY_API_KEY"].strip()
+        if not all("!" <= c <= "~" for c in key):
+            # urllib quotes a bad header value in its error, which would put the key on screen
+            say("PARLEY_API_KEY has spaces, line breaks or other odd characters in it.")
+            return 2
+        service = Elicitation(http_elicitor(key))
     else:
         say("Running in manual mode: no model is involved, you state your own constraints.")
         say()
@@ -382,7 +389,11 @@ def main(argv=None) -> int:
     show_options(say, title, options)
     ask("Everyone happy that these are the options? press enter ")
 
-    parties = collect_positions(ask, say, names, options, service, title, manual)
+    try:
+        parties = collect_positions(ask, say, names, options, service, title, manual)
+    except ElicitError as exc:
+        say(f"Stopped, nothing was decided: {exc}")
+        return 1
     result = DecisionSpec(title=title, options=options, parties=parties).run()
 
     if result.status == "deadlock":

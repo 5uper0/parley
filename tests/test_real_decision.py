@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+from http.client import IncompleteRead
 
 import pytest
 
@@ -439,3 +440,55 @@ def test_load_options_refuses_a_duplicate_key(tmp_path):
     path.write_text('[{"price": 900, "price": 100}]')
     with pytest.raises(ValueError, match="duplicate key"):
         rd.load_options(str(path))
+
+
+@pytest.mark.parametrize("failure", [None, OSError("HTTP Error 401"), KeyError("choices"), IncompleteRead(b"")])
+def test_declining_the_retry_stops_cleanly_and_binds_nothing(tmp_path, monkeypatch, failure):
+    path = tmp_path / "o.json"
+    path.write_text(json.dumps({"title": "Pick a slot", "options": OPTIONS}))
+    out_path = tmp_path / "receipt.json"
+    calls, said = [], []
+
+    def broken(_answers):
+        calls.append(1)
+        if failure:
+            raise failure
+        return "not a sheet"
+
+    monkeypatch.setenv("PARLEY_API_KEY", "test")
+    monkeypatch.setattr(rd, "http_elicitor", lambda _key: broken)
+    script = ["", "tue", *[""] * (len(rd.PROMPTS) - 1), "y", "n"]  # options, answers, retry once, give up
+    monkeypatch.setattr(rd, "_default_io", lambda: (scripted(script), lambda *a: said.append(" ".join(a))))
+
+    code = rd.main(["--options", str(path), "--participants", "Ana,Bob", "--receipt", str(out_path)])
+
+    assert code == 1
+    assert len(calls) == 2
+    assert not out_path.exists()
+    assert any(line.startswith("Stopped, nothing was decided") for line in said)
+
+
+def test_main_hands_the_api_key_to_the_elicitor(tmp_path, monkeypatch):
+    path = tmp_path / "o.json"
+    path.write_text(json.dumps(OPTIONS))
+    seen = []
+    monkeypatch.setenv("PARLEY_API_KEY", " test-key\n")
+    monkeypatch.setattr(rd, "http_elicitor", seen.append)
+    monkeypatch.setattr(rd, "_default_io", lambda: (scripted([]), lambda *_: None))
+
+    with pytest.raises(AssertionError):  # the script is empty: stop at the first question
+        rd.main(["--options", str(path), "--participants", "Ana,Bob"])
+
+    assert seen == ["test-key"]
+
+
+@pytest.mark.parametrize("key", ["sk-secret\nsecond", "sk-secret two", "sk-secret\u2019"])
+def test_a_malformed_key_stops_before_any_call_and_is_never_printed(tmp_path, monkeypatch, key):
+    path = tmp_path / "o.json"
+    path.write_text(json.dumps(OPTIONS))
+    said = []
+    monkeypatch.setenv("PARLEY_API_KEY", key)
+    monkeypatch.setattr(rd, "_default_io", lambda: (scripted([]), lambda *a: said.append(" ".join(a))))
+
+    assert rd.main(["--options", str(path), "--participants", "Ana,Bob"]) == 2
+    assert said and "sk-secret" not in "".join(said)
