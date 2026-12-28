@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import real_decision as rd  # noqa: E402
 
+from parley.elicit import http_elicitor  # noqa: E402
 from parley.spec import Constraint, DecisionSpec, PartySpec, UtilityTerm  # noqa: E402
 
 OPTIONS = [
@@ -462,3 +463,27 @@ def test_declining_the_retry_stops_cleanly_and_binds_nothing(tmp_path, monkeypat
     assert len(calls) == 2
     assert not out_path.exists()
     assert any(line.startswith("Stopped, nothing was decided") for line in said)
+
+
+def test_main_hands_the_api_key_to_the_elicitor(tmp_path, monkeypatch):
+    path = tmp_path / "o.json"
+    path.write_text(json.dumps(OPTIONS))
+    seen = []
+    monkeypatch.setenv("PARLEY_API_KEY", " test-key\n")
+    monkeypatch.setattr(rd, "http_elicitor", lambda key=None: seen.append(key))
+    monkeypatch.setattr(rd, "_default_io", lambda: (scripted([]), lambda *_: None))
+
+    with pytest.raises(AssertionError):  # the script is empty: stop at the first question
+        rd.main(["--options", str(path), "--participants", "Ana,Bob"])
+
+    assert seen == ["test-key"]
+
+
+@pytest.mark.parametrize("failure", [OSError("HTTP Error 401: Unauthorized"), KeyError("choices"),
+                                     IndexError(), TypeError()])
+def test_a_failed_model_call_is_an_elicit_error(failure):
+    def transport(_payload):
+        raise failure
+
+    with pytest.raises(rd.ElicitError):
+        http_elicitor("k", transport=transport)({})

@@ -374,7 +374,7 @@ def main(argv=None) -> int:
     manual = args.manual or not os.environ.get("PARLEY_API_KEY")
     service = None
     if not manual:
-        service = Elicitation(http_elicitor())
+        service = Elicitation(http_elicitor(os.environ["PARLEY_API_KEY"].strip()))
     else:
         say("Running in manual mode: no model is involved, you state your own constraints.")
         say()
