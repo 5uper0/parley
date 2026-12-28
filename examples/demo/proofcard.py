@@ -56,7 +56,7 @@ _ES = {
     "ok": "✓ verificado · detecta alteraciones · ninguna hoja declarada contradicha",
     "bad": "sin verificar",
     "foot": "parley · decisiones entre varias partes · autoalojado · sin cripto · repítelo tú mismo",
-    "title": "Parley, tarjeta de prueba",
+    "title": "Parley",
     "said": "Qué dijo cada agente",
     "option": "Opción",
     "acceptable": "aceptable, puntuación",

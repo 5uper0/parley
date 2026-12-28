@@ -17,12 +17,12 @@
 <meta property="og:url" content="https://parleyprotocol.com/">
 <meta property="og:site_name" content="Parley">
 <meta property="og:title" content="Parley demo: replay a sample decision between agents">
-<meta property="og:description" content="Agents that act for different people can agree without anyone handing over their limit. Replay a recorded sample run and check the record.">
+<meta property="og:description" content="Agents that act for different people can agree without anyone handing over their limit. Replay a recorded sample run and read the record.">
 <!-- og-card.png is the designed brand card; the old og-card-demo.png screenshot advertised pre-2026-11-17 copy. -->
 <meta property="og:image" content="https://parleyprotocol.com/og-card.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Parley demo: replay a sample decision between agents">
-<meta name="twitter:description" content="Agents that act for different people can agree without anyone handing over their limit. Replay a recorded sample run and check the record.">
+<meta name="twitter:description" content="Agents that act for different people can agree without anyone handing over their limit. Replay a recorded sample run and read the record.">
 <meta name="twitter:image" content="https://parleyprotocol.com/og-card.png">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Parley","url":"https://parleyprotocol.com/",
@@ -170,7 +170,7 @@ code{font-family:var(--mono);font-size:.9em}
   <main id="main">
   <section class="hero" aria-labelledby="hero-h">
     <h1 id="hero-h">Replay a sample decision between agents</h1>
-    <p class="sub">Pick a scenario, press Replay, then check the hash against each sheet.</p>
+    <p class="sub">Pick a scenario, press Replay, then see the recorded check and the hash.</p>
     <code class="install">pip install parley-consensus</code>
     <div class="hero-actions">
       <button class="cta" onclick="run()">Replay a sample decision</button>
@@ -206,11 +206,11 @@ code{font-family:var(--mono);font-size:.9em}
   <div id="viz"></div>
   <div class="outcome" id="outcome"></div>
 
-  <h2 id="h-receipt"><span class="step-n">4</span>The record: a hashed transcript you can replay</h2>
+  <h2 id="h-receipt"><span class="step-n">4</span>The record: a hashed transcript</h2>
   <div class="receipt" id="receipt">running…</div>
   <div class="verify">
-    <button class="vbtn" onclick="doVerify()">Check the record</button>
-    <span class="vok" id="vok" role="status">Checked: each person's limits, replayed against the pick, were not crossed. The record is a SHA-256 hash over the masked verdicts. Unsigned sample run.</span>
+    <button class="vbtn" onclick="doVerify()">Show the recorded check</button>
+    <span class="vok" id="vok" role="status">Recorded result: each person's limits, replayed against the pick when the run was computed, were not crossed. This page does not recompute it. The record is a SHA-256 hash over the masked verdicts. Unsigned sample run.</span>
   </div>
   </div>
   </main>

@@ -57,7 +57,7 @@ Public page: <https://parleyprotocol.com/press/> · Repository: <https://github.
 | Licence | Apache-2.0 (core) |
 | Repository | github.com/5uper0/parley, public since 2026-07-18 |
 | Live demo | parleyprotocol.com/demo/, runs in the browser, no signup |
-| Runtime | Python 3.11 through 3.14 |
+| Runtime | Python 3.10 or later, tested on 3.11 to 3.14 |
 | Dependencies | None in the core, standard library only. Ed25519 signing is the one optional extra |
 | Tests | Full suite green across Python 3.11-3.14, including a red-team suite for preference-extraction attacks |
 | External contributors | 1 merged pull request from outside the project |

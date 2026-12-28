@@ -239,3 +239,21 @@ test("seatJoined: joined, not joined, and unknown never reads as safe", () => {
   assert.equal(seatJoined({ joined: "ann" }, "ann"), null);
   assert.equal(seatJoined(null, "ann"), null);
 });
+
+test("the record checked is the record shown: no duplicate key, extra key, whitespace or padded signature", async () => {
+  const { result, sents } = await runRoom({ marta: answers({ favourite: "buyout" }), javi: answers({ maxMonths: 12 }) });
+  const { sha256Hex } = await import("../engine.mjs");
+  const why = async (json) => {
+    assert.notEqual(json, result.transcript_json);
+    const r = await verifyResult({ ...result, transcript_json: json, transcript_hash: await sha256Hex(json) }, undefined, EXP);
+    return r.ok ? "accepted" : r.why;
+  };
+  const j = result.transcript_json;
+  assert.deepEqual(await verifyResult(result, sents.marta, EXP), { ok: true });
+  assert.equal(await why(j.replace('"acceptable": ', '"acceptable": false, "acceptable": ')), "record");
+  assert.equal(await why('{"note": "x", ' + j.slice(1)), "record");
+  assert.equal(await why(j.replace('"acceptable": ', '"aa": 1, "acceptable": ')), "record");
+  assert.equal(await why(j.replace('"result": {', '"result": {"by": "x", ')), "record");
+  assert.equal(await why(j + "\n"), "record");
+  assert.equal(await why(j.replace(/"sig": "([0-9a-f]{128})"/, '"sig": "$1z"')), "signature");
+});

@@ -172,7 +172,7 @@ def test_negative_content_length_cannot_bypass_the_body_cap(launch):
     httpd, _ = launch()
     body = json.dumps({"option": {"day": "tue", "hour": 14, "j": "x" * (4 * MAX_BODY)}}).encode()
     resp = _raw(httpd.server_address[1],
-                b"POST /consider HTTP/1.1\r\nHost: x\r\nContent-Length: -1\r\n\r\n" + body,
+                b"POST /consider HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: -1\r\n\r\n" + body,
                 half_close=True)
     assert resp.startswith(b"HTTP/1.0 400")
     assert b'"acceptable"' not in resp
@@ -181,7 +181,7 @@ def test_negative_content_length_cannot_bypass_the_body_cap(launch):
 def test_non_numeric_content_length_is_a_400_not_a_dropped_connection(launch):
     httpd, _ = launch()
     resp = _raw(httpd.server_address[1],
-                b"POST /consider HTTP/1.1\r\nHost: x\r\nContent-Length: abc\r\n\r\n{}")
+                b"POST /consider HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: abc\r\n\r\n{}")
     assert resp.startswith(b"HTTP/1.0 400")
 
 
@@ -191,7 +191,7 @@ def test_stalled_client_is_disconnected_instead_of_pinning_a_thread(launch, capf
     assert bot_mod.REQUEST_TIMEOUT > 0
     # promises 100 bytes, sends 1, then goes silent: the server must hang up, not wait forever
     resp = _raw(httpd.server_address[1],
-                b"POST /consider HTTP/1.1\r\nHost: x\r\nContent-Length: 100\r\n\r\n{", timeout=5)
+                b"POST /consider HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100\r\n\r\n{", timeout=5)
     assert b'"acceptable"' not in resp
     assert _request(url, path="/card")[0] == 200  # and the server still serves everyone else
     assert capfd.readouterr().err == ""  # a stall is dropped quietly, not a traceback per client
@@ -684,3 +684,34 @@ def test_a_bot_refuses_a_question_with_a_repeated_key(launch):
     httpd, url = launch()
     status, _ = _request(url, raw=b'{"option":{"day":"mon","hour":9},"option":{"day":"mon","hour":9}}', headers=_bearer())[:2]
     assert status == 400
+
+
+# --- web pages (DNS rebinding, cross-site requests) ------------------------------------------
+
+@pytest.mark.parametrize("path,body", [("/card", None), ("/consider", GOOD)])
+@pytest.mark.parametrize("headers", [
+    {"Host": "attacker.example"},
+    {"Host": "attacker.example:8101"},
+    {"Host": "localhost.attacker.example"},
+    {"Host": "127.0.0.1.attacker.example"},
+    {"Host": "[::1"},
+    {"Host": ""},
+    {"Origin": "https://attacker.example"},
+    {"Origin": "http://127.0.0.1:8101"},
+    {"Origin": "null"},
+])
+def test_a_loopback_bot_refuses_a_web_page(launch, path, body, headers):
+    _, url = launch()
+    assert _request(url, path, body, headers=headers)[0] == 403
+
+
+@pytest.mark.parametrize("host", ["localhost", "LOCALHOST:8101", "127.0.0.1:8101", "[::1]:8101"])
+def test_a_loopback_bot_answers_loopback_hosts(launch, host):
+    _, url = launch()
+    assert _request(url, body=GOOD, headers={"Host": host})[0] == 200
+
+
+def test_a_bot_bound_off_loopback_keeps_its_public_host_name(launch):
+    _, url = launch(host="0.0.0.0", auth_token=TOKEN)
+    headers = {**_bearer(), "Host": "bot.example", "Origin": "https://app.example"}
+    assert _request(url, body=GOOD, headers=headers)[0] == 200

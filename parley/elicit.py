@@ -152,6 +152,9 @@ class SheetDraft:
         lines += [f"  {i.render()}" for i in self.hard] or ["  (none)"]
         lines.append("Prefer:")
         lines += [f"  {i.render()}" for i in self.utility] or ["  (none)"]
+        if self.shared_claims:
+            lines.append("Will be shared with others:")
+            lines += [f"  {c!r}" for c in self.shared_claims]
         lines.append("Not understood — please clarify:")
         lines += [f"  [{q.item_id}] {q.question}" for q in self.needs_clarification] or ["  (none)"]
         for r in self.rejected:

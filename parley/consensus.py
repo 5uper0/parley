@@ -5,6 +5,7 @@ is feasible for EVERY agent (all red lines pass). Among those it applies an egal
 rule — maximise the least-happy agent's soft score (a Rawlsian / max-min social choice,
 not a majority vote), tie-broken by total welfare. No feasible option => honest deadlock.
 """
+import copy
 from dataclasses import dataclass
 from math import fsum
 from typing import Any, Iterable, List, Optional, Protocol, Sequence, Tuple
@@ -39,8 +40,14 @@ def run_consensus(
     transcript = Transcript()
     feasible: List[Tuple[Any, float, float]] = []  # (option, floor_score, total_score)
 
+    # Predicates run in-process, so one that edits its option could change what the next owner
+    # judges. Each agent gets its own copy; comparing encodings instead missed an int subclass
+    # that encodes as 900 and compares as 50.
+    options = list(options)
     for option in options:
-        verdicts = [a.consider(option) for a in agents]
+        canonical_json(option)  # refuse an unrecordable option before anyone is asked
+    for option in copy.deepcopy(options):
+        verdicts = [a.consider(copy.deepcopy(option)) for a in agents]
         for owner, v in zip(owners, verdicts):
             if not (isinstance(v.acceptable, bool) and _is_score(v.score)):
                 raise ValueError(f"{owner!r} returned a verdict that is not a bool with a score in 0..1")

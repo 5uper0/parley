@@ -48,8 +48,10 @@ MAX_LINE_BYTES = 1024 * 1024
 # A 41 KB spec of 2000 × 2000 took 2.3 GB; these bounds keep one call inside a host's patience.
 MAX_OPTIONS = 500
 MAX_PARTIES = 50
+MAX_PARTY_TERMS = 100  # red lines, and separately utility terms, of one party
 MAX_PRODUCT = 10_000
 MAX_CONSTRAINT_VALUES = 1000
+MAX_OWNER_CHARS = 100  # the transcript repeats every owner name once per option
 
 PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
@@ -104,8 +106,10 @@ _PARTY_SCHEMA = {
     "description": "One party: a distinct owner name, hard red lines, soft utility terms.",
     "properties": {
         "owner": {"type": "string"},
-        "hard": {"type": "array", "items": _CONSTRAINT_SCHEMA, "default": []},
-        "utility": {"type": "array", "items": _UTILITY_SCHEMA, "default": []},
+        "hard": {"type": "array", "items": _CONSTRAINT_SCHEMA, "default": [],
+                 "maxItems": MAX_PARTY_TERMS},
+        "utility": {"type": "array", "items": _UTILITY_SCHEMA, "default": [],
+                    "maxItems": MAX_PARTY_TERMS},
     },
     "required": ["owner"],
 }
@@ -257,12 +261,21 @@ def _check_size(raw: Any) -> None:
         raise ValueError(f"spec exceeds the limit of {MAX_PRODUCT} option×party evaluations "
                          f"({len(options)}×{len(parties)})")
     for party in parties:
+        owner = party.get("owner") if isinstance(party, dict) else None
+        if isinstance(owner, str) and len(owner) > MAX_OWNER_CHARS:
+            raise ValueError(f"an owner name exceeds the limit of {MAX_OWNER_CHARS} characters "
+                             f"({len(owner)})")
         hard = party.get("hard") if isinstance(party, dict) else None
         for constraint in hard if isinstance(hard, list) else []:
             value = constraint.get("value") if isinstance(constraint, dict) else None
             if isinstance(value, list) and len(value) > MAX_CONSTRAINT_VALUES:
                 raise ValueError(f"a constraint value list exceeds the limit of "
                                  f"{MAX_CONSTRAINT_VALUES} items ({len(value)})")
+        for key in ("hard", "utility"):
+            terms = party.get(key) if isinstance(party, dict) else None
+            if isinstance(terms, list) and len(terms) > MAX_PARTY_TERMS:
+                raise ValueError(f"a party's {key!r} list exceeds the limit of "
+                                 f"{MAX_PARTY_TERMS} items ({len(terms)})")
 
 
 def tool_decide(arguments: dict) -> dict:

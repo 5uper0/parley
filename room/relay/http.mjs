@@ -8,20 +8,35 @@ const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const err = (code, status = 400) => json({ error: code }, status);
 
-async function body(request) {
-  const text = await request.text();
-  if (text.length > MAX_BODY) throw new RelayError("too-large");
+/** Reads at most `max` bytes of the body, whatever the headers claim; null if it is longer. */
+export async function readCapped(request, max) {
+  if (!request.body) return "";
+  const reader = request.body.getReader(), parts = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) { await reader.cancel(); return null; }
+    parts.push(value);
+  }
+  return new TextDecoder().decode(Uint8Array.from(parts.flatMap((p) => [...p])));
+}
+
+function parseBody(text) {
+  if (text === null) throw new RelayError("too-large");
   try { return JSON.parse(text); } catch { throw new RelayError("bad-json"); }
 }
 
-/** path is relative to the room: "", "/join", "/verdicts", "/result" */
-export async function handle(request, path, store) {
+/** path is relative to the room: "", "/join", "/verdicts", "/result". `text` is the body if already read (null: too large). */
+export async function handle(request, path, store, text) {
   try {
+    if (text === undefined) text = await readCapped(request, MAX_BODY);
     const m = request.method;
     let room = await store.get();
     if (path === "" && m === "POST") {
       if (room) return err("exists", 409);
-      const b = await body(request);
+      const b = parseBody(text);
       room = createRoom({ options: b.options, owners: b.owners });
       await store.put(room);
       return json({ ...publicRoom(room), tokens: issuedTokens(room), organizer_key: room.organizerKey }, 201);
@@ -29,13 +44,13 @@ export async function handle(request, path, store) {
     if (!room) return err("no-room", 404);
     if (path === "" && m === "GET") return json(publicRoom(room));
     if (path === "/join" && m === "POST") {
-      const b = await body(request);
+      const b = parseBody(text);
       join(room, b.owner, b.pubkey_hex, b.token);
       await store.put(room);
       return json({ session: room.session, nonces: nonceFor(room, b.owner) });
     }
     if (path === "/reissue" && m === "POST") {
-      const b = await body(request);
+      const b = parseBody(text);
       try {
         const token = reissue(room, b.organizer_key, b.owner);
         await store.put(room);
@@ -46,7 +61,7 @@ export async function handle(request, path, store) {
       }
     }
     if (path === "/verdicts" && m === "POST") {
-      const b = await body(request);
+      const b = parseBody(text);
       try {
         await submit(room, b.owner, b.verdicts);
       } catch (e) {
@@ -72,11 +87,14 @@ export async function handle(request, path, store) {
 }
 
 /** One request at a time per room: every handler reads the room, awaits, then writes it back whole,
- *  so two overlapping requests would overwrite each other (a lost verdict, a lost bad-attempt count). */
+ *  so two overlapping requests would overwrite each other (a lost verdict, a lost bad-attempt count).
+ *  The body is read before joining the queue: a stalled upload must not hold up the room. */
 export function serialHandler() {
   let queue = Promise.resolve();
-  return (request, path, store) => {
-    const run = queue.then(() => handle(request, path, store));
+  return async (request, path, store) => {
+    let text;
+    try { text = await readCapped(request, MAX_BODY); } catch { return err("internal", 500); }
+    const run = queue.then(() => handle(request, path, store, text));
     queue = run.catch(() => {});
     return run;
   };

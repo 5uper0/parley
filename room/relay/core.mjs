@@ -8,7 +8,7 @@ import { canonicalJson, Fl, chooseFromEntries, sha256Hex } from "../engine.mjs";
 const HEX = /^[0-9a-f]+$/;
 const MAX_OPTIONS = 8, MAX_OWNERS = 12, MAX_NAME = 64;
 export const BAD_ORGANIZER_CODE = "bad-organizer-key";
-export const BAD_LIMIT = 5, BAD_WINDOW_MS = 10 * 60 * 1000; // P2: per owner, decays; a link holder can slow one owner, never freeze the room
+export const BAD_LIMIT = 5, BAD_WINDOW_MS = 10 * 60 * 1000; // per owner, decays; counts failures only, so a link holder cannot lock anyone out
 export const ROOM_TTL_MS = 30 * 24 * 3600 * 1000; // answers' verdicts are deleted this long after creation
 
 export class RelayError extends Error {
@@ -30,7 +30,24 @@ export function verdictPayload({ option, owner, acceptable, score, reason, sessi
   }));
 }
 
-async function verifySig(pubkeyHex, payload, sigHex) {
+const isHex = (s, len) => typeof s === "string" && s.length === len && HEX.test(s);
+
+// WebCrypto accepts points that libsodium (the Python side) refuses. With a small-order key anyone can
+// sign, so refuse those five y values and every y >= p. The sign bit is cleared before the lookup.
+const SMALL_ORDER = new Set([
+  "00".repeat(32), "01" + "00".repeat(31), "ec" + "ff".repeat(30) + "7f",
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+]);
+const NON_CANONICAL = /^(?:e[def]|f.)(?:ff){30}7f$/;
+function badPoint(hex) {
+  const y = hex.slice(0, 62) + (parseInt(hex.slice(62), 16) & 0x7f).toString(16).padStart(2, "0");
+  return SMALL_ORDER.has(y) || NON_CANONICAL.test(y);
+}
+
+/** The one signature check, used by the relay and by every phone. */
+export async function verifySig(pubkeyHex, payload, sigHex) {
+  if (!isHex(pubkeyHex, 64) || !isHex(sigHex, 128) || badPoint(pubkeyHex) || badPoint(sigHex.slice(0, 64))) return false;
   try {
     const key = await globalThis.crypto.subtle.importKey(
       "raw", hexToBytes(pubkeyHex), { name: "Ed25519" }, false, ["verify"]);
@@ -38,7 +55,6 @@ async function verifySig(pubkeyHex, payload, sigHex) {
   } catch { return false; }
 }
 
-const isHex = (s, len) => typeof s === "string" && s.length === len && HEX.test(s);
 const isName = (s) => typeof s === "string" && s.length > 0 && s.length <= MAX_NAME;
 
 /** options: non-empty list of JSON objects; owners: distinct names. Option set is fixed here (R4). */
@@ -128,12 +144,16 @@ export const BAD_CODES = new Set(["bad-signature", "bad-verdicts", "bad-organize
 
 export async function submit(room, owner, verdicts, now = Date.now()) {
   if (room.result) fail("room-closed");
-  const live = (room.badStamps[owner] || []).filter((t) => now - t < BAD_WINDOW_MS);
-  if (live.length >= BAD_LIMIT) fail("locked");
+  // Checked before the lock: the owner's own signature always gets through. Junk costs one signature check
+  // (the first bad one stops it), and once locked it is no longer stored.
   try {
     await submitChecked(room, owner, verdicts);
   } catch (e) {
-    if (e instanceof RelayError && BAD_CODES.has(e.code)) room.badStamps[owner] = [...live, now];
+    if (e instanceof RelayError && BAD_CODES.has(e.code)) {
+      const live = (room.badStamps[owner] || []).filter((t) => now - t < BAD_WINDOW_MS);
+      if (live.length >= BAD_LIMIT) fail("locked");
+      room.badStamps[owner] = [...live, now];
+    }
     throw e;
   }
 }
