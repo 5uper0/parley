@@ -590,3 +590,79 @@ def test_main_exits_cleanly_on_a_non_loopback_host_without_a_token(monkeypatch):
 def test_an_option_that_cannot_be_signed_is_a_400(launch, raw):
     _, url = launch()
     assert _request(url, raw=raw)[0] == 400
+
+
+def _fake_bot(reply):
+    """A bot with an honest card whose /consider writes whatever `reply` writes."""
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"owner": "Mallory"}')
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            try:
+                reply(self.wfile)
+            except OSError:
+                pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+def _verdict(**extra):
+    return {"owner": "Mallory", "acceptable": True, "score": 0.5, "reason": "ok", **extra}
+
+
+OK = b"HTTP/1.0 200 OK\r\n\r\n"
+
+
+def _slowly(w, chunks, gap=0.05):
+    for chunk in chunks:
+        w.write(chunk)
+        w.flush()
+        threading.Event().wait(gap)
+
+
+def _bytes(data):
+    return [bytes([b]) for b in data]
+
+
+def _trickle(w):
+    w.write(OK)
+    _slowly(w, _bytes(json.dumps(_verdict()).encode()))
+
+
+def _trickled_header(w):
+    _slowly(w, _bytes(b"HTTP/1.0 200 OK\r\nX-Slow: " + b"a" * 40 + b"\r\n\r\n"))
+    w.write(json.dumps(_verdict()).encode())
+
+
+def _endless_continue(w):
+    _slowly(w, [b"HTTP/1.1 100 Continue\r\n\r\n"] * 40, gap=0.1)
+    w.write(OK + json.dumps(_verdict()).encode())
+
+
+@pytest.mark.parametrize("reply", [
+    _trickle,
+    _trickled_header,
+    _endless_continue,
+    lambda w: w.write(OK + json.dumps(_verdict()).encode() + b" " * 100_000),
+    lambda w: w.write(OK + json.dumps(_verdict(sig="\ud800")).encode()),
+    lambda w: w.write(OK + json.dumps(_verdict(score=10 ** 400)).encode()),
+    lambda w: w.write(OK + b"[" * 10_000 + b"]" * 10_000),
+], ids=["trickle", "trickled-header", "endless-continue", "oversized", "surrogate", "huge-score", "deep-nest"])
+def test_hostile_reply_is_refused_with_value_error(reply):
+    httpd = _fake_bot(reply)
+    try:
+        agent = RemoteAgent(f"http://127.0.0.1:{httpd.server_address[1]}", timeout=0.5)
+        with pytest.raises(ValueError):
+            agent.consider("tue14")
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

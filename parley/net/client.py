@@ -12,12 +12,16 @@ because it checks each signature against the key embedded beside it. The signatu
 checked by `verify_transcript`; the core client imports no crypto.
 """
 import json
-import math
 import secrets
 import string
+import threading
+import time
 import urllib.request
 
 from parley.agent import Verdict
+
+
+MAX_REPLY = 16384  # a masked verdict or a card is a few hundred bytes
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -53,8 +57,30 @@ class RemoteAgent:
 
     def _get(self, path):
         req = urllib.request.Request(self.url + path, headers=self._headers())
-        with opener.open(req, timeout=self.timeout) as r:
-            return json.loads(r.read())
+        return self._exchange(req)
+
+    def _exchange(self, req):
+        """One deadline over connect, status, headers and body: http.client has none of its own
+        there, and the socket timeout restarts with every byte."""
+        box = []
+
+        def run():
+            try:
+                with opener.open(req, timeout=self.timeout) as r:
+                    box.append((True, _read_json(r, self.timeout)))
+            except BaseException as e:
+                box.append((False, e))
+
+        # ponytail: a bot still sending keeps its daemon thread until it stops; own the socket if that bites
+        worker = threading.Thread(target=run, daemon=True)
+        worker.start()
+        worker.join(None if self.timeout is None else self.timeout + 0.2)  # let the socket's own timeout win
+        if not box:
+            raise ValueError(f"no complete reply from {self.url} in time")
+        ok, value = box[0]
+        if not ok:
+            raise value
+        return value
 
     def bind(self, session: str) -> None:
         """Tie every following question to this run: the room chooses the session id, and a fresh
@@ -69,8 +95,7 @@ class RemoteAgent:
             payload.update(session=self.session, nonce=nonce)
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(self.url + "/consider", data=body, headers=self._headers())
-        with opener.open(req, timeout=self.timeout) as r:
-            d = json.loads(r.read())
+        d = self._exchange(req)
         if not _well_formed(d, self.owner):
             raise ValueError(f"malformed verdict from {self.url}")
         if self.pubkey_hex is not None and (d.get("pubkey_hex") != self.pubkey_hex
@@ -86,6 +111,21 @@ class RemoteAgent:
         )
 
 
+def _read_json(r, timeout):
+    """A size cap, a deadline so a slow body ends its thread, and content we can hash."""
+    deadline, buf = float("inf") if timeout is None else time.monotonic() + timeout, b""
+    while chunk := r.read1(4096):
+        buf += chunk
+        if len(buf) > MAX_REPLY or time.monotonic() > deadline:
+            raise ValueError("reply too large or too slow")
+    try:
+        d = json.loads(buf)
+        json.dumps(d, ensure_ascii=False).encode("utf-8")  # a lone surrogate makes the record unhashable
+    except RecursionError:
+        raise ValueError("reply nested too deep") from None
+    return d
+
+
 def _is_hex(value) -> bool:
     """An Ed25519 public key is 32 bytes, so exactly 64 hex digits."""
     return isinstance(value, str) and len(value) == 64 and all(c in string.hexdigits for c in value)
@@ -99,7 +139,7 @@ def _well_formed(d, owner) -> bool:
         d.get("owner") == owner
         and isinstance(acceptable, bool)
         and isinstance(score, (int, float)) and not isinstance(score, bool)
-        and math.isfinite(score) and 0.0 <= score <= 1.0
+        and 0 <= score <= 1  # also refuses NaN
         and d.get("reason") == ("ok" if acceptable else "red-line")
         and all(d.get(k) is None or isinstance(d[k], str) for k in ("sig", "pubkey_hex", "session", "nonce"))
     )
