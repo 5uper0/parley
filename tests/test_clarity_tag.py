@@ -53,8 +53,12 @@ def test_gtag_pushes_nothing_before_consent():
     assert "var granted = false;" in CONSENT
 
 
-def test_banner_names_only_what_the_page_loads():
-    assert "if (!CL) {" in CONSENT and '.replace(" and Microsoft Clarity", "")' in CONSENT
+def test_banner_names_both_tools_on_every_page_because_consent_is_site_wide():
+    """One stored answer covers all pages, so a page without Clarity (the demo) must still name it."""
+    assert ".replace(" not in CONSENT and "if (!CL) {" not in CONSENT
+    assert CONSENT.count("Microsoft Clarity") == 3
+    # answers given to the GA-only demo banner under the old key are asked again
+    assert 'var STORE_NAME = "parley-consent-v2";' in CONSENT
 
 
 def test_demo_and_replay_self_host_fonts_so_nothing_loads_before_consent():
