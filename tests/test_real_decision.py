@@ -432,3 +432,10 @@ def test_a_run_with_receipt_names_the_file_and_the_verifier():
     lines = []
     rd.report_receipt(lines.append, "r.json")
     assert any("r.json" in line and "verify-receipt.py" in line for line in lines)
+
+
+def test_load_options_refuses_a_duplicate_key(tmp_path):
+    path = tmp_path / "options.json"
+    path.write_text('[{"price": 900, "price": 100}]')
+    with pytest.raises(ValueError, match="duplicate key"):
+        rd.load_options(str(path))

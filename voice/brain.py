@@ -15,6 +15,7 @@ import os
 import urllib.request
 
 from parley.net.client import opener
+from parley.transcript import unique_keys
 
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 MODEL = os.environ.get("PARLEY_VOICE_MODEL", "anthropic/claude-opus-4-8")
@@ -97,7 +98,7 @@ def respond(messages, sheet, options_hint=None, api_key=None, transport=None):
         conv.append(msg)                       # assistant turn carrying the tool_calls
         for tc in calls:
             if tc.get("function", {}).get("name") == "consider_option":
-                args = json.loads(tc["function"].get("arguments") or "{}")
+                args = json.loads(tc["function"].get("arguments") or "{}", object_pairs_hook=unique_keys)
                 option = args.get("option") or {}
                 ev = sheet.evaluate(option)                 # CODE decides — not the model
                 masked = {"acceptable": bool(ev.feasible)}  # masked: no reason/score/violated
