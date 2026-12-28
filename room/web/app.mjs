@@ -99,7 +99,9 @@ async function organizer(id, rh) {
     ...todo.map((name) => seatCard(id, rh, name, seatTokens[`${id}/${name}`])), todo.length ? "" : el("p", {}, t().allAnswered));
 }
 
-const key = (id, owner) => `parley-room-${id}-${owner}`;
+// the link token is part of both keys: a reissued link is a new seat, so nothing saved under the old one may be reused
+const key = (id, owner, token) => `parley-room-${id}-${owner}-${token}`;
+const sentKey = (id, owner, token) => `parley-sent-${id}-${owner}-${token}`;
 
 async function person(id, owner, token) {
   let status;
@@ -109,8 +111,11 @@ async function person(id, owner, token) {
   if (!(await checkRoom(status, linkRosterHash, HEIRS_OPTIONS))) return fail(t().badRoom);
   beacon("page_start");
   show(langSwitch(), el("h1", {}, t().joinTitle(owner)), el("p", {}, t().joinLead), el("p", { class: "note" }, t().inRoom(status.owners.join(", "))), el("p", { class: "note" }, t().notLegal),
-    btn(t().start, () => { if (status.submitted.includes(owner)) return waiting(id, owner); if (localStorage.getItem(`parley-sent-${id}-${owner}`)) return resend(id, owner); questions(id, owner, token, status); }, "primary"));
+    btn(t().start, () => { if (status.submitted.includes(owner)) return waiting(id, owner, token); if (localStorage.getItem(sentKey(id, owner, token))) return resend(id, owner, token); questions(id, owner, token, status); }, "primary"));
 }
+
+// unreadable text ("100 €") also gives value "": NaN makes sheetFromAnswers refuse it instead of dropping the limit
+const num = (i) => (i.validity.badInput ? NaN : i.value === "" ? null : Number(i.value));
 
 function questions(id, owner, token, status) {
   const a = { favourite: null, never: [], maxMonths: null, maxMonthly: null, mustKeepHome: false, noOneForcedOut: false, priorities: [] };
@@ -124,7 +129,7 @@ function questions(id, owner, token, status) {
     () => { const m = el("input", { type: "number", min: "0", inputmode: "numeric" }), c = el("input", { type: "number", min: "0", inputmode: "numeric" });
       const h = el("input", { type: "checkbox" }), f = el("input", { type: "checkbox" });
       return [t().q3, el("div", {}, el("label", {}, t().q3months, m), el("label", {}, t().q3monthly, c), el("label", {}, h, ` ${t().q3home}`), el("label", {}, f, ` ${t().q3forced}`)),
-        () => { a.maxMonths = m.value === "" ? null : Number(m.value); a.maxMonthly = c.value === "" ? null : Number(c.value); a.mustKeepHome = h.checked; a.noOneForcedOut = f.checked; }]; },
+        () => { a.maxMonths = num(m); a.maxMonthly = num(c); a.mustKeepHome = h.checked; a.noOneForcedOut = f.checked; }]; },
     () => { const picked = []; const box = el("div", {}); const draw = () => box.replaceChildren(...PRIORITIES.map((p) => {
         const i = picked.indexOf(p);
         return el("button", { type: "button", class: i >= 0 ? "on" : "", onclick: () => { i >= 0 ? picked.splice(i, 1) : picked.length < 3 && picked.push(p); draw(); } },
@@ -154,7 +159,7 @@ function check(id, owner, token, status, a) {
     btn(t().confirm, async () => {
       show(el("p", {}, t().sending));
       try {
-        const k = key(id, owner), sk = `parley-sent-${id}-${owner}`;
+        const k = key(id, owner, token), sk = sentKey(id, owner, token);
         let sent = JSON.parse(localStorage.getItem(sk) || "null");
         if (!sent) {                                       // sign once; a retry resends exactly this set
           const saved = JSON.parse(localStorage.getItem(k) || "null");
@@ -170,7 +175,7 @@ function check(id, owner, token, status, a) {
         }
         try { await postAnswers(fetch, RELAY, id, sent); }
         catch (e) { if (e.message !== "already-submitted") throw e; }
-        waiting(id, owner);
+        waiting(id, owner, token);
       } catch { fail(t().err); }
     }, "primary"));
 }
@@ -179,33 +184,33 @@ let pollTimer = null;
 let linkRosterHash = null;
 
 /** Answers already signed on this phone: send that exact set, never a changed one. */
-async function resend(id, owner) {
+async function resend(id, owner, token) {
   show(el("p", {}, t().sending));
   try {
-    try { await postAnswers(fetch, RELAY, id, JSON.parse(localStorage.getItem(`parley-sent-${id}-${owner}`))); }
+    try { await postAnswers(fetch, RELAY, id, JSON.parse(localStorage.getItem(sentKey(id, owner, token)))); }
     catch (e) { if (e.message !== "already-submitted") throw e; }
-    waiting(id, owner);
+    waiting(id, owner, token);
   } catch { fail(t().err); }
 }
 
-async function waiting(id, owner) {
+async function waiting(id, owner, token) {
   clearTimeout(pollTimer);
   let result;
-  try { result = await getResult(fetch, RELAY, id); } catch { return fail(t().err); }
-  if (result) return finish(id, owner, result);
+  try { result = await getResult(fetch, RELAY, id); } catch (e) { if (e.status >= 400 && e.status < 500) return fail(t().err); } // anything else is a blip: poll again
+  if (result) return finish(id, owner, token, result);
   const st = await getStatus(fetch, RELAY, id).catch(() => null);
   const left = st ? st.owners.filter((o) => !st.submitted.includes(o)).join(", ") : "";
-  show(langSwitch(), el("h2", {}, t().waitTitle), el("p", {}, t().waitLead(left)));
-  pollTimer = setTimeout(() => waiting(id, owner), 3000);
+  show(langSwitch(), el("h2", {}, t().waitTitle), left ? el("p", {}, t().waitLead(left)) : "");
+  pollTimer = setTimeout(() => waiting(id, owner, token), 3000);
 }
 
-async function finish(id, owner, result) {
-  const sent = JSON.parse(localStorage.getItem(`parley-sent-${id}-${owner}`) || "null") || undefined;
-  if (!sent && localStorage.getItem(key(id, owner))) return fail(t().notVerified); // this phone joined but lost what it sent
+async function finish(id, owner, token, result) {
+  const sent = JSON.parse(localStorage.getItem(sentKey(id, owner, token)) || "null") || undefined;
+  if (!sent && localStorage.getItem(key(id, owner, token))) return fail(t().notVerified); // this phone joined but lost what it sent
   const v = await verifyResult(result, sent, { options: HEIRS_OPTIONS, rosterHash: linkRosterHash });
   if (!v.ok) { beacon("result_refused"); return fail(t().notVerified); }
   beacon("result_viewed_ok");
-  localStorage.removeItem(key(id, owner)); // the signing key is no longer needed once the room has closed
+  localStorage.removeItem(key(id, owner, token)); // the signing key is no longer needed once the room has closed
   showResult(result);
 }
 
