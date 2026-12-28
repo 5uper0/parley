@@ -132,6 +132,7 @@ async function checkRecord(result, sent, expected) {
     // one verdict from every owner on every option: a missing red-line would turn a veto into an "agreement"
     if (canonicalJson(e.verdicts.map((v) => v.owner).sort()) !== canonicalJson(rosterOwners)) return bad("incomplete");
     for (const v of e.verdicts) {
+      if (typeof v.acceptable !== "boolean" || typeof v.score !== "number" || !(v.score >= 0 && v.score <= 1)) return bad("record");
       if (v.session !== result.session || seenNonces.has(v.nonce)) return bad("session");
       seenNonces.add(v.nonce);
       if (result.roster[v.owner] !== v.pubkey_hex || (keyOf[v.owner] ??= v.pubkey_hex) !== v.pubkey_hex) return bad("roster");

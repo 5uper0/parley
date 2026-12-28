@@ -403,3 +403,16 @@ def test_a_non_string_signature_field_is_refused_on_load(key):
     verdict = {"owner": "a", "acceptable": True, "score": 1, "reason": "ok", "sig": None, "pubkey_hex": None, key: ["x"]}
     with pytest.raises(ValueError):
         Transcript.from_dict({"entries": [{"option": 1, "verdicts": [verdict]}], "result": None})
+
+
+def test_a_receipt_too_deep_to_verify_is_unreadable_not_a_traceback(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "r.json"
+    path.write_text("{}")
+
+    def boom(*args, **kwargs):
+        raise RecursionError("too deep")
+
+    monkeypatch.setattr(vr, "verify", boom)
+    monkeypatch.setattr(sys, "argv", ["verify-receipt.py", str(path)])
+    assert vr.main() == 2
+    assert "cannot read receipt" in capsys.readouterr().err

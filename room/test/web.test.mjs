@@ -140,6 +140,9 @@ test("P1: the phone refuses a record with a verdict or an owner left out, or wit
   // an option removed from the list (works with no saved record)
   const dropOption = await rebuild((rec) => { rec.entries = rec.entries.filter((e) => e.option.id !== result.decision.id); });
   assert.equal((await verifyResult(dropOption, undefined, exp)).why, "options");
+  // a score outside 0..1, which a colluding participant could sign, would decide every tie
+  const huge = await rebuild((rec) => { rec.entries[0].verdicts[0].score = 1e9; });
+  assert.equal((await verifyResult(huge, undefined, exp)).why, "record");
   assert.deepEqual(await verifyResult(result, sents.marta, exp), { ok: true });
 });
 
