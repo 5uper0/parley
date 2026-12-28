@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, submit, publicRoom, verdictPayload, RelayError } from "../relay/core.mjs";
+import { createRoom, join, submit, publicRoom, verdictPayload, verifySig, RelayError } from "../relay/core.mjs";
 import { verdictFor } from "../engine.mjs";
 
 const OPTIONS = [{ slot: "sat" }, { slot: "sun" }];
@@ -127,4 +127,54 @@ test("option cap: more than 8 options is refused", () => {
   const nine = Array.from({ length: 9 }, (_, i) => ({ id: `o${i}` }));
   assert.throws(() => createRoom({ options: nine, owners: ["a", "b"] }), RelayError);
   assert.doesNotThrow(() => createRoom({ options: nine.slice(0, 8), owners: ["a", "b"] }));
+});
+
+// Every encoding of the 8 small-order points, sign bit clear; the last two are y = p and y = p + 1.
+const SMALL_ORDER = [
+  "00".repeat(32), "01" + "00".repeat(31),
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+  "ec" + "ff".repeat(30) + "7f", "ed" + "ff".repeat(30) + "7f", "ee" + "ff".repeat(30) + "7f",
+];
+const RFC_PUB = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
+const RFC_S = "756cf9b1d6f0d7a979b9d2af3dc2bc1294ec7cb6daa20eaff534c024fc57920f";
+const withSign = (h) => h.slice(0, 62) + (parseInt(h.slice(62), 16) | 0x80).toString(16);
+
+test("small-order keys and R values are refused, as libsodium refuses them", async () => {
+  const bytes = (h) => Uint8Array.from(h.match(/../g), (b) => parseInt(b, 16));
+  const raw = async (pub, msg, sig) => {
+    try {
+      const key = await crypto.subtle.importKey("raw", bytes(pub), { name: "Ed25519" }, false, ["verify"]);
+      return await crypto.subtle.verify({ name: "Ed25519" }, key, bytes(sig), msg);
+    } catch { return false; }
+  };
+  const one = "01" + "00".repeat(31);
+  const forged = one + "00".repeat(32), msg = new TextEncoder().encode("anything");
+  assert.equal(await raw(one, msg, forged), true, "WebCrypto alone accepts the forgery");
+  assert.equal(await verifySig(one, msg, forged), false);
+  // R = the base point, S = 1: valid for a small-order key whenever the hash is a multiple of its order
+  const sig = "58" + "66".repeat(31) + one;
+  let accepted = 0;
+  for (const pub of [...SMALL_ORDER, ...SMALL_ORDER.map(withSign)]) {
+    for (let i = 0; i < 200; i++) {
+      const m = new TextEncoder().encode(`m${i}`);
+      if (!(await raw(pub, m, sig))) continue;
+      accepted++;
+      assert.equal(await verifySig(pub, m, sig), false, pub);
+      break;
+    }
+  }
+  assert.ok(accepted >= 8, `the test must exercise real forgeries, got ${accepted}`);
+  // R = identity with an ordinary key: S = k*a for the RFC 8032 test 1 key and an empty message
+  assert.equal(await raw(RFC_PUB, new Uint8Array(), one + RFC_S), true, "WebCrypto alone accepts R = identity");
+  assert.equal(await verifySig(RFC_PUB, new Uint8Array(), one + RFC_S), false);
+});
+
+test("verifySig takes only strict lowercase hex of the exact length", async () => {
+  const a = await device("ana"), msg = new TextEncoder().encode("m");
+  const sig = Array.from(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, a.kp.privateKey, msg)),
+    (b) => b.toString(16).padStart(2, "0")).join("");
+  assert.equal(await verifySig(a.pub, msg, sig), true);
+  for (const s of [sig + "0", sig + "\n", " " + sig, sig.toUpperCase(), [sig]]) assert.equal(await verifySig(a.pub, msg, s), false);
+  for (const k of [a.pub + "0", a.pub.toUpperCase(), [a.pub]]) assert.equal(await verifySig(k, msg, sig), false);
 });
