@@ -1,5 +1,6 @@
 """A bearer token belongs to one bot: it must not reach another bot, the network in clear, or a proxy."""
 import threading
+import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -124,3 +125,19 @@ def test_a_malformed_token_is_refused_without_printing_it(sent, token):
     with pytest.raises(ValueError, match="printable") as e:
         RemoteAgent("https://bot.example", token=token)
     assert "SEC" not in str(e.value) and sent == []
+
+
+def test_a_url_given_as_token_does_not_print_the_token(sent):
+    with pytest.raises(ValueError) as e:
+        RemoteAgent("SECRET", token="https://bot.example")
+    assert "SECRET" not in str(e.value) and sent == []
+
+
+def test_a_bot_cannot_echo_the_token_into_the_http_error(monkeypatch):
+    def echo(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 401, req.get_header("Authorization"), {}, None)
+
+    monkeypatch.setattr(client.opener, "open", echo)
+    with pytest.raises(urllib.error.HTTPError) as e:
+        RemoteAgent("https://bot.example", token="SECRET")
+    assert str(e.value) == "HTTP Error 401: Unauthorized"

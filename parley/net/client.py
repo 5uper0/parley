@@ -21,6 +21,7 @@ import secrets
 import string
 import threading
 import time
+import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
@@ -81,7 +82,7 @@ class RemoteAgent:
                 raise ValueError("token must be printable ASCII without spaces or line breaks")
             scheme = urlsplit(self.url).scheme
             if scheme != "https" and not (scheme == "http" and _is_loopback(self.url)):
-                raise ValueError(f"refusing to send a token to {self.url}: use https "
+                raise ValueError("refusing to send a token: use https "
                                  "(plain http only to loopback)")
             h["Authorization"] = f"Bearer {self.token}"
         return h
@@ -100,6 +101,8 @@ class RemoteAgent:
                 with (direct if _is_loopback(self.url) else opener).open(req, timeout=self.timeout) as r:
                     box.append((True, _read_json(r, self.timeout)))
             except BaseException as e:
+                if isinstance(e, urllib.error.HTTPError):
+                    e.msg = http.client.responses.get(e.code, "")  # the bot writes it and can echo the token
                 box.append((False, e))
 
         # ponytail: a bot still sending keeps its daemon thread until it stops; own the socket if that bites
