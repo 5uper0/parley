@@ -9,8 +9,6 @@ import json
 import os
 import sys
 
-import pytest
-
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))  # repo root, so `voice` imports
 
 from voice import brain
@@ -104,6 +102,8 @@ def test_brain_refuses_a_duplicate_key_in_tool_arguments():
     call = _tool_call({})
     call["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"] = (
         '{"option": {"heir2": 10, "heir2": 40}}')
-    with pytest.raises(ValueError, match="duplicate key"):
-        brain.respond([{"role": "user", "content": "deal?"}], sheet,
-                      options_hint=options, transport=_Transport([call, _final("ok")]))
+    t = _Transport([call, _final("Say each figure once, please.")])
+    assert brain.respond([{"role": "user", "content": "deal?"}], sheet,
+                         options_hint=options, transport=t) == "Say each figure once, please."
+    tool_msg = next(m for m in t.sent[1]["messages"] if m.get("role") == "tool")
+    assert json.loads(tool_msg["content"]) == {"error": "invalid arguments"}  # nothing was judged

@@ -13,9 +13,11 @@ import threading
 import urllib.error
 import urllib.request
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))  # repo root, so `voice` is importable
 
-from voice.gateway import serve
+from voice.gateway import extract_option, serve
 from voice.policy import ACCEPT, REFUSE, CLARIFY
 
 RECIPE = "examples/demo/recipe_estate.json"
@@ -121,3 +123,11 @@ def test_a_bearer_lifts_the_loopback_restriction():
 def test_ipv6_loopback_is_recognised():
     from voice.gateway import _is_loopback
     assert _is_loopback("::1") and not _is_loopback("::")
+
+
+@pytest.mark.parametrize("text", [
+    '{"heir1": 50, "heir2": 10, "heir2": 50, "legal_ok": true}',
+    "heir1=50 heir2=10 heir2=50 legal_ok=true",
+])
+def test_an_attribute_stated_twice_is_not_judged(text):
+    assert extract_option([{"role": "user", "content": text}]) is None
