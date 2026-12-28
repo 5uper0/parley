@@ -183,10 +183,11 @@ def elicited_position(ask, say, service: Elicitation, case_id: str, owner: str) 
         while True:
             try:
                 return service.draft_sheet(interview.interview_id)
-            except ElicitError as exc:
+            except (ElicitError, OSError, KeyError, IndexError, TypeError) as exc:
+                # OSError is an HTTP error or a timeout; the rest is a reply without `choices`
                 say(f"Extraction failed: {exc}")
                 if ask("  Try again? [y/N] > ").strip().lower() not in ("y", "yes"):
-                    raise
+                    raise ElicitError(str(exc)) from exc
 
     draft = extract()
     while draft.needs_clarification:

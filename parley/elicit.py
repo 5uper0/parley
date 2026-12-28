@@ -528,8 +528,5 @@ def http_elicitor(api_key: Optional[str] = None, model: str = "anthropic/claude-
             return json.loads(content, object_pairs_hook=unique_keys)
         except (ValueError, RecursionError) as exc:
             raise ElicitError(f"the model's reply is not usable JSON: {exc}") from exc
-        except (OSError, LookupError, TypeError) as exc:
-            # HTTP errors and timeouts are OSError; a reply without `choices` is the others
-            raise ElicitError(f"the model call failed: {exc!r}") from exc
 
     return _call
