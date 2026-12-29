@@ -412,7 +412,10 @@ function render(){
 function doVerify(){
   if(!DATA) return;
   const allHeld = Object.values(DATA.non_betrayal).every(Boolean);
-  document.getElementById('vok').style.display = allHeld ? 'inline-block' : 'none';
+  const el = document.getElementById('vok');
+  el.dataset.held = el.dataset.held || el.textContent;
+  el.textContent = allHeld ? el.dataset.held : "Recorded result: check failed. At least one person's limit was crossed by the pick. Do not act on this run.";
+  el.style.display = 'inline-block';
 }
 
 document.getElementById('plain').addEventListener('change', render);
