@@ -26,3 +26,9 @@ def test_header_matches_the_landing_and_replay_is_announced():
     assert ".bar{position:relative" not in page  # .bar belongs to the score rows
     assert 'id="announce" role="status"' in page
     assert "getElementById('announce').textContent = 'Result shown below.'" in page
+
+
+def test_failed_recorded_check_prints_a_line():
+    page = (Path(__file__).resolve().parents[1] / "examples/demo/index.html").read_text()
+    assert "Recorded result: check failed" in page
+    assert "allHeld ? 'inline-block' : 'none'" not in page
