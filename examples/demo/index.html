@@ -37,7 +37,7 @@
    Green is not used here: nothing on this page is a signed verdict. Mono is for the receipt only. */
 :root{
   --bg:#0A0B0D; --surface:#121316; --sunken:#0C0D10; --ink:#F4F6F7; --muted:#99A1B3; --subtle:#7A8394;
-  --hair:rgba(255,255,255,.08); --hair2:rgba(255,255,255,.14);
+  --hair:rgba(255,255,255,.08); --hair2:rgba(255,255,255,.14); --hairline:#292c33;
   --indigo:#6675D3; --indigo-solid:#3A45B0; --indigo-text:#8E9BE1; --red:#D93A3A; --red-text:#EC8A8A;
   --red-bg:rgba(217,58,58,.08); --red-hair:rgba(217,58,58,.26); --indigo-bg:rgba(102,117,211,.10);
   --sans:"Inter",system-ui,-apple-system,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
@@ -45,7 +45,7 @@
 }
 :root[data-theme="light"]{
   --bg:#F6F7FB; --surface:#FFFFFF; --sunken:#EEF0F5; --ink:#12151C; --muted:#535A68; --subtle:#6C727F;
-  --hair:#E3E6EF; --hair2:#D3D7E1;
+  --hair:#E3E6EF; --hair2:#D3D7E1; --hairline:#dde0ea;
   --indigo:#3A45B0; --indigo-solid:#3A45B0; --indigo-text:#3A45B0; --red:#C42121; --red-text:#C42121;
   --red-bg:#FCEAEA; --red-hair:#F2CFCF; --indigo-bg:rgba(58,69,176,.07);
 }
@@ -58,23 +58,30 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16p
 .skip{position:absolute;left:12px;top:-60px;background:var(--indigo-solid);color:#fff;padding:12px 18px;border-radius:var(--r);z-index:10}
 .skip:focus{top:12px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;padding:28px 0 8px}
-.logo{display:inline-flex;align-items:center;min-height:44px;font-size:27px;font-weight:560;letter-spacing:-.025em;color:inherit;text-decoration:none}
-.logo .d{color:var(--red)}
-.hdr-nav{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
-.hdr-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--muted);font-size:14px;text-decoration:none}
-.hdr-nav a:hover{color:var(--ink)}
-.toggle{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;padding:0 10px;
-  border:0;background:none;color:var(--muted);border-radius:var(--r);font:inherit;font-size:13px;cursor:pointer;list-style:none}
-.toggle::-webkit-details-marker{display:none}
-.toggle:hover{color:var(--ink)}
-.toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.tools{display:flex;align-items:center}
-.menu{position:relative}
-.menu ul{position:absolute;right:0;top:100%;z-index:20;min-width:170px;list-style:none;padding:6px;background:var(--surface);border:1px solid var(--hair2);border-radius:var(--r)}
-.menu ul a{display:flex;align-items:center;min-height:44px;padding:0 12px;color:var(--ink);font-size:14px;text-decoration:none;white-space:nowrap}
-.hdr-nav{display:none}
-@media (min-width:640px){.hdr-nav{display:flex}.mobile{display:none}}
+.site-wrap{width:min(86%,1248px);margin-inline:auto}
+.site-head svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hbar{position:relative;z-index:4;display:flex;align-items:center;gap:40px;height:88px;border-bottom:1px solid var(--hairline);font-size:.9375rem;font-weight:500}
+.word{display:flex;align-items:center;flex:none;width:112px;min-height:44px;color:var(--ink)}
+.word svg{width:100%;height:auto;stroke:none}
+.hbar .word{margin-right:auto}
+.hbar nav,.tools{display:flex;align-items:center}
+.hbar nav{gap:32px}
+.hbar nav a,.language a{display:flex;align-items:center;min-width:44px;min-height:44px}
+.hbar a{color:var(--ink);text-decoration:none}
+.hbar :is(a,summary,button):hover{color:var(--indigo-text)}
+.tools{gap:8px}
+.tools::before{height:20px;margin-right:16px;border-left:1px solid var(--hairline);content:""}
+.tools :is(summary,button){display:flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:.875rem;cursor:pointer;list-style:none}
+.tools summary::-webkit-details-marker{display:none}
+.tools svg{width:20px;height:20px}
+.language svg{width:16px;height:16px}
+.mobile{display:none}
+.hbar .mobile nav,.language ul{position:absolute;top:calc(100% - 8px);right:0;display:grid;gap:0;min-width:180px;max-width:100%;padding:12px 20px;border:1px solid var(--hairline);border-radius:8px;background:var(--surface);list-style:none}
+.language a[aria-current]{color:var(--indigo-text)}
+@media (max-width:1120px){.hbar,.hbar nav{gap:20px}.site-wrap{width:90%}}
+@media (max-width:940px){.hbar .wide,.tools::before{display:none}.mobile{display:block}.site-wrap{width:calc(100% - 32px)}.hbar{gap:4px;height:68px}.hbar .word{width:100px}.tools{gap:4px}}
+@media (max-width:620px){.site-wrap{width:calc(100% - 40px)}}
+@media (max-width:360px){.site-wrap{width:calc(100% - 32px)}}
 .hero{padding:40px 0 32px;border-bottom:1px solid var(--hair)}
 .hero h1{font-size:clamp(30px,5.4vw,48px);line-height:1.1;letter-spacing:-.025em;font-weight:560;max-width:22ch;text-wrap:balance}
 .hero .sub{margin-top:18px;font-size:clamp(16px,2.4vw,18px);line-height:1.55;color:var(--muted);max-width:62ch}
@@ -131,6 +138,7 @@ h2{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:40px 0 14px}
 .bar .v{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
 .outcome{background:var(--surface);border:1px solid var(--indigo);border-radius:var(--r);padding:15px 18px;margin:16px 0 0;font-size:16px;line-height:1.5;display:none}
 .outcome.show{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .receipt{background:var(--sunken);border:1px solid var(--hair);border-radius:var(--r);padding:16px 18px;
   font-family:var(--mono);font-size:13px;color:var(--muted);line-height:1.75;overflow-x:auto;overflow-wrap:anywhere}
 .receipt .k{color:var(--muted)}
@@ -159,38 +167,40 @@ code{font-family:var(--mono);font-size:.9em}
 <body>
   <!--email_off-->
 <a class="skip" href="#main">Skip to content</a>
-<div class="wrap">
-  <header>
-    <a href="/" class="logo">parley<span class="d">.</span></a>
-    <nav class="hdr-nav" aria-label="Site">
-      <a href="/#how-it-works">How it works</a>
-      <a href="/demo/" aria-current="page">Demo</a>
-      <a href="/#guides">Guides</a>
-      <a href="https://github.com/5uper0/parley" target="_blank" rel="noopener">GitHub</a>
+<header class="site-head">
+  <div class="site-wrap hbar">
+    <a href="/" class="word" aria-label="Parley"><svg xmlns="http://www.w3.org/2000/svg" viewBox="110 -2150 8480 2810" aria-hidden="true"><path transform="translate(0.0 0) scale(1 -1)" d="M186 -576H548V242H563C620 130 739 -27 1003 -27C1365 -27 1636 260 1636 766C1636 1278 1357 1556 1002 1556C731 1556 618 1393 563 1282H542V1536H186ZM541 768C541 1066 669 1259 902 1259C1143 1259 1267 1054 1267 768C1267 480 1141 270 902 270C671 270 541 470 541 768Z" fill="currentColor"/><path transform="translate(1660.4 0) scale(1 -1)" d="M628 -31C869 -31 1013 82 1079 211H1091V0H1439V1028C1439 1434 1108 1556 815 1556C492 1556 244 1412 164 1132L502 1084C538 1189 640 1279 817 1279C985 1279 1077 1193 1077 1042V1036C1077 932 968 927 697 898C399 866 114 777 114 431C114 129 335 -31 628 -31ZM722 235C571 235 463 304 463 437C463 576 584 634 746 657C841 670 1031 694 1078 732V551C1078 380 940 235 722 235Z" fill="currentColor"/><path transform="translate(3179.9 0) scale(1 -1)" d="M186 0H548V903C548 1098 695 1236 894 1236C955 1236 1031 1225 1062 1215V1548C1029 1554 972 1558 932 1558C756 1558 609 1458 553 1280H537V1536H186Z" fill="currentColor"/><path transform="translate(4198.3 0) scale(1 -1)" d="M548 2048H186V0H548Z" fill="currentColor"/><path transform="translate(4833.8 0) scale(1 -1)" d="M866 -30C1224 -30 1470 145 1534 412L1196 450C1147 320 1027 252 871 252C637 252 482 406 479 669H1549V780C1549 1319 1225 1556 847 1556C407 1556 120 1233 120 759C120 277 403 -30 866 -30ZM480 913C491 1109 636 1274 852 1274C1060 1274 1200 1122 1202 913Z" fill="currentColor"/><path transform="translate(6404.2 0) scale(1 -1)" d="M411 -576C693 -576 856 -431 943 -186L1558 1536H1173L818 376H802L448 1536H64L621 -32L590 -115C523 -290 417 -302 259 -256L175 -538C224 -558 312 -576 411 -576Z" fill="currentColor"/><circle cx="8306.4" cy="-211.2" r="211.2" fill="#C42121"/></svg></a>
+    <nav class="wide" aria-label="Site">
+        <a href="/#how-it-works">How it works</a>
+        <a href="/demo/" aria-current="page">Demo</a>
+        <a href="/#guides">Guides</a>
+        <a href="https://github.com/5uper0/parley" target="_blank" rel="noopener">GitHub</a>
     </nav>
     <div class="tools">
-      <details class="menu">
-        <summary class="toggle" aria-label="Language: EN">EN <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
+      <details class="language">
+        <summary aria-label="Language: EN">EN <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
         <ul role="list">
           <li><a href="/demo/" lang="en" hreflang="en" aria-current="true">English</a></li>
           <li><a href="/es/reparto-de-herencia-entre-hermanos/" lang="es" hreflang="es">Español</a></li>
           <li><a href="/uk/zghoda-spadkoyemtsiv-prodazh-kvartyry/" lang="uk" hreflang="uk">Українська</a></li>
         </ul>
       </details>
-      <button type="button" class="toggle" aria-label="Switch between light and dark theme" aria-pressed="false"
+      <button type="button" id="mode" aria-label="Switch between light and dark theme" aria-pressed="false"
         onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';this.setAttribute('aria-pressed',r.dataset.theme==='dark');try{localStorage.setItem('parley-theme',r.dataset.theme)}catch(e){}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 13a8.8 8.8 0 1 1-10-10 7.7 7.7 0 0 0 10 10Z"></path></svg></button>
-      <details class="menu mobile">
-        <summary class="toggle" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"></path></svg></summary>
-        <ul role="list">
-          <li><a href="/#how-it-works">How it works</a></li>
-          <li><a href="/demo/" aria-current="page">Demo</a></li>
-          <li><a href="/#guides">Guides</a></li>
-          <li><a href="https://github.com/5uper0/parley" target="_blank" rel="noopener">GitHub</a></li>
-        </ul>
+      <details class="mobile">
+        <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"></path></svg></summary>
+        <nav aria-label="Menu">
+        <a href="/#how-it-works">How it works</a>
+        <a href="/demo/" aria-current="page">Demo</a>
+        <a href="/#guides">Guides</a>
+        <a href="https://github.com/5uper0/parley" target="_blank" rel="noopener">GitHub</a>
+        </nav>
       </details>
     </div>
-  </header>
+  </div>
+</header>
 
+<div class="wrap">
   <main id="main">
   <section class="hero" aria-labelledby="hero-h">
     <h1 id="hero-h">Replay a sample decision between agents</h1>
@@ -228,7 +238,8 @@ code{font-family:var(--mono);font-size:.9em}
 
   <h2 id="h-viz"><span class="step-n">3</span>The pick: the option that helps the least-happy person most</h2>
   <div id="viz"></div>
-  <div class="outcome" id="outcome"></div>
+  <p class="sr" id="announce" role="status"></p>
+    <div class="outcome" id="outcome"></div>
 
   <h2 id="h-receipt"><span class="step-n">4</span>The record: a hashed transcript</h2>
   <div class="receipt" id="receipt">running…</div>
@@ -256,7 +267,7 @@ code{font-family:var(--mono);font-size:.9em}
 </div>
 
 <script>
-document.querySelector('button.toggle').setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
+document.getElementById('mode').setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
 for (const el of document.querySelectorAll('.tools details')) {
   document.addEventListener('click', e => { if (!el.contains(e.target) || e.target.closest('a')) el.open = false; });
   el.addEventListener('keydown', e => { if (e.key === 'Escape' && el.open) { el.open = false; el.querySelector('summary').focus(); } });
@@ -302,12 +313,14 @@ async function load(){          // load a scenario in its "before" state: the an
   DATA = await fetchRun(RECIPE);
   RAN = false;
   render();
+  document.getElementById('announce').textContent = '';
 }
 
 async function run(){           // Run it: compute + reveal the verdicts, the max-min pick, and the receipt
   if(!DATA) DATA = await fetchRun(RECIPE);
   RAN = true;
   render();
+  document.getElementById('announce').textContent = 'Result shown below.';
   const h = document.getElementById('h-viz');
   if(h) h.scrollIntoView({behavior:'smooth', block:'start'});
 }
