@@ -18,3 +18,11 @@ def test_late_web_font_cannot_rewrap_the_page():
 def test_focused_control_scrolls_clear_of_the_consent_banner():
     js = (ROOT / "landing/public/consent.js").read_text()
     assert js.count("scrollPaddingBottom") == 2
+
+
+def test_header_matches_the_landing_and_replay_is_announced():
+    page = (ROOT / "examples/demo/index.html").read_text()
+    assert '<header class="site-head">' in page and 'class="site-wrap hbar"' in page
+    assert ".bar{position:relative" not in page  # .bar belongs to the score rows
+    assert 'id="announce" role="status"' in page
+    assert "getElementById('announce').textContent = 'Result shown below.'" in page

@@ -78,7 +78,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16p
 .mobile{display:none}
 .hbar .mobile nav,.language ul{position:absolute;top:calc(100% - 8px);right:0;display:grid;gap:0;min-width:180px;max-width:100%;padding:12px 20px;border:1px solid var(--hairline);border-radius:8px;background:var(--surface);list-style:none}
 .language a[aria-current]{color:var(--indigo-text)}
-@media (max-width:1100px){.hbar,.hbar nav{gap:20px}.site-wrap{width:90%}}
+@media (max-width:1120px){.hbar,.hbar nav{gap:20px}.site-wrap{width:90%}}
 @media (max-width:940px){.hbar .wide,.tools::before{display:none}.mobile{display:block}.site-wrap{width:calc(100% - 32px)}.hbar{gap:4px;height:68px}.hbar .word{width:100px}.tools{gap:4px}}
 @media (max-width:620px){.site-wrap{width:calc(100% - 40px)}}
 @media (max-width:360px){.site-wrap{width:calc(100% - 32px)}}
@@ -138,6 +138,7 @@ h2{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:40px 0 14px}
 .bar .v{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
 .outcome{background:var(--surface);border:1px solid var(--indigo);border-radius:var(--r);padding:15px 18px;margin:16px 0 0;font-size:16px;line-height:1.5;display:none}
 .outcome.show{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .receipt{background:var(--sunken);border:1px solid var(--hair);border-radius:var(--r);padding:16px 18px;
   font-family:var(--mono);font-size:13px;color:var(--muted);line-height:1.75;overflow-x:auto;overflow-wrap:anywhere}
 .receipt .k{color:var(--muted)}
@@ -237,7 +238,8 @@ code{font-family:var(--mono);font-size:.9em}
 
   <h2 id="h-viz"><span class="step-n">3</span>The pick: the option that helps the least-happy person most</h2>
   <div id="viz"></div>
-  <div class="outcome" id="outcome"></div>
+  <p class="sr" id="announce" role="status"></p>
+    <div class="outcome" id="outcome"></div>
 
   <h2 id="h-receipt"><span class="step-n">4</span>The record: a hashed transcript</h2>
   <div class="receipt" id="receipt">running…</div>
@@ -311,12 +313,14 @@ async function load(){          // load a scenario in its "before" state: the an
   DATA = await fetchRun(RECIPE);
   RAN = false;
   render();
+  document.getElementById('announce').textContent = '';
 }
 
 async function run(){           // Run it: compute + reveal the verdicts, the max-min pick, and the receipt
   if(!DATA) DATA = await fetchRun(RECIPE);
   RAN = true;
   render();
+  document.getElementById('announce').textContent = 'Result shown below.';
   const h = document.getElementById('h-viz');
   if(h) h.scrollIntoView({behavior:'smooth', block:'start'});
 }
