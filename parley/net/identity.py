@@ -3,8 +3,8 @@
 Optional layer (needs the `crypto` extra / pynacl). A signed verdict binds a key to the exact
 (option, verdict) pair, so the coordinator that assembles the transcript cannot alter a
 signed verdict or move it to a different option. Signatures verify against the pubkey carried
-in the same record: with no trusted owner -> key roster yet (v0.2), that is tamper-evidence,
-not proof of who signed. See SECURITY.md.
+in the same record unless the caller passes a roster of keys each owner pinned: without one
+that is tamper-evidence, not proof of who signed. See SECURITY.md.
 """
 from dataclasses import dataclass
 

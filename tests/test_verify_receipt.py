@@ -451,3 +451,16 @@ def test_one_key_may_not_accept_for_two_owners():
     report = vr.verify(_receipt(signers={"Ana": shared, "Bob": shared}))
     assert report["ok"] is False
     assert any("key" in e for e in report["errors"]), report["errors"]
+
+
+def test_output_names_the_roster_check_instead_of_denying_it():
+    """With --roster the script must not print that no owner -> key roster exists."""
+    plain = vr.render(vr.verify(_receipt()))
+    assert "There is no owner -> key roster" not in plain
+    assert "--roster" in plain
+    pytest.importorskip("nacl")
+    signed = _signed_receipt()
+    roster = {a["owner"]: a["pubkey_hex"] for a in signed["acceptances"]}
+    pinned = vr.render(vr.verify(signed, roster=roster))
+    assert "matched against the roster you passed" in pinned
+    assert "public key is self-attested" not in pinned

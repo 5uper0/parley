@@ -69,7 +69,7 @@ const faqs = [
   },
   {
     q: "Can a dishonest coordinator pick a worse option and still produce a valid-looking receipt?",
-    a: "Not one that passes scripts/verify-receipt.py. The script recomputes the max-min winner from the recorded verdicts, independent of the hash, so a swapped winner shows up as \"max-min honest NO\" even when the hash was recomputed honestly. What the script cannot catch is a coordinator that rewrites the verdicts themselves to fit the swapped winner, because verdicts are unsigned unless the run signed them (the per-process HTTP bots in examples/run_env.py do, with the crypto extra installed). Signed verdicts narrow this only once an owner-to-key roster exists; today the key is self-attested (SECURITY.md).",
+    a: "Not one that passes scripts/verify-receipt.py. The script recomputes the max-min winner from the recorded verdicts, independent of the hash, so a swapped winner shows up as \"max-min honest NO\" even when the hash was recomputed honestly. What the script cannot catch is a coordinator that rewrites the verdicts themselves to fit the swapped winner, because verdicts are unsigned unless the run signed them (the per-process HTTP bots in examples/run_env.py do, with the crypto extra installed). Signed verdicts narrow this when you pass --roster with the keys each owner pinned; without it the key is self-attested (SECURITY.md).",
   },
   {
     q: "Does the check need the parley-consensus package, or anything else installed?",
@@ -442,9 +442,11 @@ Result: FAILED
             </li>
             <li>
               <strong class="text-ink">A signature does not say who signed.</strong> Each
-              public key is self-attested by the record that carries it; there is no owner to
-              key roster yet. A holder of any key, the coordinator included, can sign under
-              another owner's name. A verified signature shows the content was not altered
+              public key is self-attested by the record that carries it, so a holder of any key,
+              the coordinator included, can sign under another owner's name. Since 0.2.2{" "}
+              <code class={code}>--roster</code> takes the keys each owner pinned, out of band
+              from whoever wrote the receipt, and rejects any other key. Without it a verified
+              signature shows the content was not altered
               after signing, not who produced it. See{" "}
               <a href={SECURITY_URL} target="_blank" rel="noopener" class={link}>SECURITY.md</a>.
             </li>
