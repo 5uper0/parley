@@ -87,8 +87,8 @@ def verify_acceptance(acceptance, roster=None) -> bool:
 
     Unsigned acceptances fail: ratification is the one step where a missing signature is never
     an acceptable downgrade. This proves the record was not altered after signing; it does not
-    prove the `owner` named in it holds the key — the pubkey is self-attested by the record
-    under test, and the owner -> key roster pin lands in v0.2 (SECURITY.md).
+    prove the `owner` named in it holds the key unless `roster` is passed: without it the
+    pubkey is self-attested by the record under test (SECURITY.md).
     """
     if not acceptance.sig or not acceptance.pubkey_hex:
         return False

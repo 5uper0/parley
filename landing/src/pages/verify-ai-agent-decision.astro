@@ -445,16 +445,17 @@ Result: FAILED
               public key is self-attested by the record that carries it, so a holder of any key,
               the coordinator included, can sign under another owner's name. Since 0.2.2{" "}
               <code class={code}>--roster</code> takes the keys each owner pinned, out of band
-              from whoever wrote the receipt, and rejects any other key. Without it a verified
+              from whoever wrote the receipt. It rejects any other key and requires every verdict and
+              acceptance to be signed. Without it a verified
               signature shows the content was not altered
               after signing, not who produced it. See{" "}
               <a href={SECURITY_URL} target="_blank" rel="noopener" class={link}>SECURITY.md</a>.
             </li>
             <li>
-              <strong class="text-ink">The roster is coordinator-written.</strong> The
-              participants list comes from the same hand as the transcript. The roster check
-              binds the record to the roster you expect only if you compare that list against
-              who you know took part.
+              <strong class="text-ink">The participants list is coordinator-written.</strong> It
+              comes from the same hand as the transcript. Without <code class={code}>--roster</code>,
+              the check binds the record to the people you expect only if you compare that list
+              against who you know took part.
             </li>
             <li>
               <strong class="text-ink">It is the record the coordinator kept, not

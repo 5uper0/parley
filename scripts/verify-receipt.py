@@ -313,7 +313,7 @@ def render(report: dict) -> str:
         "  - a signed acceptance or verdict validates against the public key it carries",
         "",
         "What this does NOT prove",
-        *(["  - who holds a key: signatures are matched against the roster you passed, which is",
+        *(["  - who holds a key: signatures must match the roster you passed, which is",
            "    worth only as much as where you got that file (SECURITY.md)."]
           if report.get("pinned") else
           ["  - who signed: each public key is self-attested by the record that carries it, so",
@@ -321,9 +321,10 @@ def render(report: dict) -> str:
            "    verdict under another owner's name. Pass --roster with the keys each owner",
            "    pinned to reject other keys (SECURITY.md)."]),
         "  - unsigned acceptances authenticate nobody: that tier is tamper-evidence only",
-        "  - that the roster is the right one: the participants list is itself coordinator-written.",
-        "    Checking every entry against it binds the record to the roster you expect only if",
-        "    you check that list against who you know took part.",
+        *([] if report.get("pinned") else
+          ["  - that the participant list is the right one: the participants list is itself coordinator-written.",
+           "    Checking every entry against it binds the record to the roster you expect only if",
+           "    you check that list against who you know took part."]),
         "  - that this is the record the participants saw: the transcript is coordinator-",
         "    authored. Each participant must compare the hash they were shown at ratification",
         "    with the recomputed one above.",
