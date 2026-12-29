@@ -40,7 +40,10 @@ STYLE = """
 .card .foot{margin-top:20px;font-size:12px;color:var(--n500);font-family:var(--sans)}
 """
 
-_FONTS = '<link rel="stylesheet" href="/fonts/fonts.css">'
+_FONTS = (
+    '<link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-wght-normal.woff2" crossorigin>'
+    '<link rel="stylesheet" href="/fonts/fonts.css">'
+)
 
 
 _ES = {
