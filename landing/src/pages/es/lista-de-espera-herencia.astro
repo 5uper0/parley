@@ -7,12 +7,16 @@ import Footer from "../../components/Footer.astro";
 const PATH = "/es/lista-de-espera-herencia/";
 const PRIVACY_URL = `https://parleyprotocol.com${PATH}#privacidad`;
 
+const QUESTIONS = [
+  "¿Qué relación tienes con la herencia y cuántas personas deciden?",
+  "¿Qué pasó la última vez que intentasteis acordarlo?",
+  "¿Cuánto tiempo o dinero os ha costado hasta ahora?",
+  "¿Qué usáis hoy (abogado, mediador, WhatsApp, nada)?",
+  "¿Podemos hablar contigo 20 minutos? (sí / no)",
+];
 const body = [
-  "1. ¿Qué relación tienes con la herencia y cuántas personas deciden?",
-  "2. ¿Qué pasó la última vez que intentasteis acordarlo?",
-  "3. ¿Cuánto tiempo o dinero os ha costado hasta ahora?",
-  "4. ¿Qué usáis hoy (abogado, mediador, WhatsApp, nada)?",
-  "5. ¿Podemos hablar contigo 20 minutos? (sí / no)",
+  ...QUESTIONS.map((q, i) => `${i + 1}. ${q}`),
+  "No escribáis nombres, direcciones ni datos de vuestros familiares.",
   `Privacidad: ${PRIVACY_URL}`,
 ].join("\r\n\r\n");
 const MAILTO = `mailto:hello@parleyprotocol.com?subject=${encodeURIComponent("[lista de espera]")}&body=${encodeURIComponent(body)}`;
@@ -47,6 +51,12 @@ const wrap = "mx-auto w-full max-w-[880px] px-6 md:px-10";
         </p>
         <p class="mt-4 max-w-[58ch] text-[15px]/[25px] text-muted">
           ¿Os está pasando? Respondednos a cinco preguntas por correo y os apuntamos a la lista de espera.
+        </p>
+        <ol class="mt-4 max-w-[58ch] list-decimal pl-5 text-[15px]/[25px] text-ink">
+          {QUESTIONS.map((q) => <li>{q}</li>)}
+        </ol>
+        <p class="mt-3 max-w-[58ch] text-[14px]/[22px] text-muted">
+          Si el botón de abajo no abre vuestro correo, escribid a hello@parleyprotocol.com con el asunto [lista de espera].
         </p>
       </section>
 
