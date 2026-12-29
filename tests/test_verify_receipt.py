@@ -462,5 +462,5 @@ def test_output_names_the_roster_check_instead_of_denying_it():
     signed = _signed_receipt()
     roster = {a["owner"]: a["pubkey_hex"] for a in signed["acceptances"]}
     pinned = vr.render(vr.verify(signed, roster=roster))
-    assert "matched against the roster you passed" in pinned
+    assert "must match the roster you passed" in pinned
     assert "public key is self-attested" not in pinned
