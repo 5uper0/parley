@@ -1,0 +1,91 @@
+---
+// Shared by direct link only: noindex, not in the sitemap, not linked from any page.
+import Layout from "../../layouts/Layout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+
+const PATH = "/es/lista-de-espera-herencia/";
+const PRIVACY_URL = `https://parleyprotocol.com${PATH}#privacidad`;
+
+const QUESTIONS = [
+  "¿Qué relación tienes con la herencia y cuántas personas deciden?",
+  "¿Qué pasó la última vez que intentasteis acordarlo?",
+  "¿Cuánto tiempo o dinero os ha costado hasta ahora?",
+  "¿Qué usáis hoy (abogado, mediador, WhatsApp, nada)?",
+  "¿Podemos hablar contigo 20 minutos? (sí / no)",
+];
+const body = [
+  ...QUESTIONS.map((q, i) => `${i + 1}. ${q}`),
+  "No escribáis nombres, direcciones ni datos de vuestros familiares.",
+  `Privacidad: ${PRIVACY_URL}`,
+].join("\r\n\r\n");
+const MAILTO = `mailto:hello@parleyprotocol.com?subject=${encodeURIComponent("[lista de espera]")}&body=${encodeURIComponent(body)}`;
+
+const wrap = "mx-auto w-full max-w-[880px] px-6 md:px-10";
+---
+
+<Layout
+  lang="es"
+  title="Herencia entre hermanos: lista de espera"
+  description="¿Os está pasando? Respondednos a cinco preguntas por correo y os apuntamos a la lista de espera."
+  path={PATH}
+  noindex
+>
+  <a
+    href="#main"
+    class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-indigo-solid focus:px-5 focus:py-3.5 focus:text-sm focus:font-semibold focus:text-white"
+  >
+    Saltar al contenido
+  </a>
+
+  <div class="flex min-h-screen flex-col">
+    <Header lang="es" />
+
+    <main id="main" class="site-wrap article flex-1">
+      <section class={wrap}>
+        <h1 class="font-display text-[clamp(2.1rem,5.5vw,3.3rem)] leading-[1.06] tracking-[-0.028em] text-ink">
+          Herencia entre hermanos: ¿no os ponéis de acuerdo sobre el piso?
+        </h1>
+        <p class="mt-6 max-w-[58ch] text-[clamp(1rem,1.5vw,1.12rem)] leading-[1.55] text-muted">
+          Estamos probando una herramienta para decidir entre varias personas: cada una indica sus límites, y ninguna opción que cruce el límite de alguien puede salir elegida. Es un proyecto temprano: todavía nadie la ha usado para una decisión real. No es asesoramiento legal.
+        </p>
+        <p class="mt-4 max-w-[58ch] text-[15px]/[25px] text-muted">
+          ¿Os está pasando? Respondednos a cinco preguntas por correo y os apuntamos a la lista de espera.
+        </p>
+        <ol class="mt-4 max-w-[58ch] list-decimal pl-5 text-[15px]/[25px] text-ink">
+          {QUESTIONS.map((q) => <li>{q}</li>)}
+        </ol>
+        <p class="mt-3 max-w-[58ch] text-[14px]/[22px] text-muted">
+          Si el botón de abajo no abre vuestro correo, escribid a hello@parleyprotocol.com con el asunto [lista de espera].
+        </p>
+      </section>
+
+      <section id="privacidad" class={`${wrap} mt-10`}>
+        <h2 class="text-sm font-semibold text-muted">Privacidad</h2>
+        <div class="mt-4 flex max-w-[62ch] flex-col gap-2 rounded-[14px] border border-hairline bg-surface px-5 py-[18px] text-[14px]/[22px] text-muted">
+          <p>Responsable: Oleh Veheria, hello@parleyprotocol.com.</p>
+          <p>Para qué: apuntarte a la lista de espera, estudiar el problema y, si respondes "sí" a la pregunta 5, escribirte para hablar.</p>
+          <p>Base legal: tu consentimiento al enviarnos el correo. Puedes retirarlo cuando quieras.</p>
+          <p>Quién trata los datos: nosotros y nuestros proveedores de correo y de asistencia con inteligencia artificial (Cloudflare, Google, Anthropic), que pueden tratarlos fuera del Espacio Económico Europeo con las garantías del RGPD. No los vendemos ni los cedemos a otros.</p>
+          <p>Cuánto tiempo: hasta 90 días después de cerrar la prueba, o antes si lo pides.</p>
+          <p>Tus derechos: acceso, rectificación, supresión, oposición, limitación y portabilidad, escribiendo a hello@parleyprotocol.com. También puedes reclamar ante la AEPD (aepd.es).</p>
+          <p>No incluyas nombres, direcciones ni datos de tus familiares, ni datos de salud.</p>
+        </div>
+      </section>
+
+      <section class={`${wrap} mt-8`}>
+        <a
+          href={MAILTO}
+          class="inline-flex min-h-12 items-center justify-center rounded-full bg-indigo-solid px-7 py-3.5 text-[15px] font-[640] text-white transition-all hover:brightness-[1.06]"
+        >
+          Responder por correo
+        </a>
+        <p class="mt-4 text-[13.5px] text-subtle">
+          No escribáis nombres, direcciones ni datos de vuestros familiares.
+        </p>
+      </section>
+    </main>
+
+    <Footer lang="es" />
+  </div>
+</Layout>
