@@ -14,14 +14,14 @@ This script does exactly that, from public data alone — no preference sheet is
 
 It also prints what it does NOT prove. Per SECURITY.md the public key in a signed acceptance
 or verdict is self-attested by the record that carries it, so a holder of any key can sign
-under another owner's name; unsigned acceptances authenticate nobody; the participants list is
+under another owner's name unless `--roster` pins the keys; unsigned acceptances authenticate nobody; the participants list is
 written by the same coordinator as the record; and verdict payloads carry no replay binding.
 None of that is hidden behind a green tick.
 
 Exit 0 only when every check passes; 1 when any check fails or a present signature could not
 be checked; 2 when the file cannot be read as a receipt.
 
-Usage:  scripts/verify-receipt.py receipt.json
+Usage:  scripts/verify-receipt.py receipt.json [--roster roster.json]
 """
 import argparse
 import importlib
@@ -70,7 +70,7 @@ def verify(receipt: Any, roster=None) -> dict:
     report: dict = {"ok": False, "errors": errors, "title": None, "status": None,
                     "decision": None, "hash": None, "result": None, "max_min": None,
                     "roster": None, "verdict_signatures": None, "acceptances": [],
-                    "unanimous": None, "crypto": _crypto() is not None}
+                    "unanimous": None, "crypto": _crypto() is not None, "pinned": roster is not None}
     if not isinstance(receipt, dict):
         errors.append("receipt is not a JSON object")
         return report
@@ -313,13 +313,18 @@ def render(report: dict) -> str:
         "  - a signed acceptance or verdict validates against the public key it carries",
         "",
         "What this does NOT prove",
-        "  - who signed: each public key is self-attested by the record that carries it, so",
-        "    anyone holding a key (the coordinator included) can sign an acceptance or a",
-        "    verdict under another owner's name. There is no owner -> key roster yet (SECURITY.md).",
+        *(["  - who holds a key: signatures must match the roster you passed, which is",
+           "    worth only as much as where you got that file (SECURITY.md)."]
+          if report.get("pinned") else
+          ["  - who signed: each public key is self-attested by the record that carries it, so",
+           "    anyone holding a key (the coordinator included) can sign an acceptance or a",
+           "    verdict under another owner's name. Pass --roster with the keys each owner",
+           "    pinned to reject other keys (SECURITY.md)."]),
         "  - unsigned acceptances authenticate nobody: that tier is tamper-evidence only",
-        "  - that the roster is the right one: the participants list is itself coordinator-written.",
-        "    Checking every entry against it binds the record to the roster you expect only if",
-        "    you check that list against who you know took part.",
+        *([] if report.get("pinned") else
+          ["  - that the participant list is the right one: the participants list is itself coordinator-written.",
+           "    Checking every entry against it binds the record to the roster you expect only if",
+           "    you check that list against who you know took part."]),
         "  - that this is the record the participants saw: the transcript is coordinator-",
         "    authored. Each participant must compare the hash they were shown at ratification",
         "    with the recomputed one above.",

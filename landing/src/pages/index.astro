@@ -45,7 +45,7 @@ const faqs = [
   },
   {
     q: "What can I check afterwards, and what does the receipt not show?",
-    a: "You can re-hash the transcript (SHA-256 over its canonical JSON), recompute the max-min winner from the recorded verdicts, and replay your own private sheet against the decision with verify_non_betrayal, all on your own machine and without showing the sheet to anyone. The hash is unsigned, so it catches a later edit only when someone other than the editor kept the hash; verdicts are unsigned unless the run signed them, and a signed verdict is checked against the key carried in the same record, with no trusted owner-to-key roster yet. The participants list is written by the coordinator, scores are public and leak preference ordering, and every limit is self-reported.",
+    a: "You can re-hash the transcript (SHA-256 over its canonical JSON), recompute the max-min winner from the recorded verdicts, and replay your own private sheet against the decision with verify_non_betrayal, all on your own machine and without showing the sheet to anyone. The hash is unsigned, so it catches a later edit only when someone other than the editor kept the hash; verdicts are unsigned unless the run signed them, and a signed verdict is checked against the key carried in the same record unless you pass a roster of keys each owner pinned (since 0.2.2). The participants list is written by the coordinator, scores are public and leak preference ordering, and every limit is self-reported.",
     href: "/verify-ai-agent-decision/",
     guide: "Verify an AI-agent decision without trusting the coordinator",
   },

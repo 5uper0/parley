@@ -3,8 +3,8 @@
 Optional layer (needs the `crypto` extra / pynacl). A signed verdict binds a key to the exact
 (option, verdict) pair, so the coordinator that assembles the transcript cannot alter a
 signed verdict or move it to a different option. Signatures verify against the pubkey carried
-in the same record: with no trusted owner -> key roster yet (v0.2), that is tamper-evidence,
-not proof of who signed. See SECURITY.md.
+in the same record unless the caller passes a roster of keys each owner pinned: without one
+that is tamper-evidence, not proof of who signed. See SECURITY.md.
 """
 from dataclasses import dataclass
 
@@ -87,8 +87,8 @@ def verify_acceptance(acceptance, roster=None) -> bool:
 
     Unsigned acceptances fail: ratification is the one step where a missing signature is never
     an acceptable downgrade. This proves the record was not altered after signing; it does not
-    prove the `owner` named in it holds the key — the pubkey is self-attested by the record
-    under test, and the owner -> key roster pin lands in v0.2 (SECURITY.md).
+    prove the `owner` named in it holds the key unless `roster` is passed: without it the
+    pubkey is self-attested by the record under test (SECURITY.md).
     """
     if not acceptance.sig or not acceptance.pubkey_hex:
         return False
