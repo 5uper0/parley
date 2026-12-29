@@ -57,7 +57,7 @@
   function hide() {
     if (!bar) return;
     bar.hidden = true;
-    document.body.style.paddingBottom = "";
+    document.body.style.paddingBottom = document.documentElement.style.scrollPaddingBottom = "";
     if (opener && opener.focus) opener.focus();
     opener = null;
   }
@@ -103,7 +103,7 @@
     if (!bar) build();
     opener = fromOpener || null;
     bar.hidden = false;
-    document.body.style.paddingBottom = bar.offsetHeight + "px";
+    document.body.style.paddingBottom = document.documentElement.style.scrollPaddingBottom = bar.offsetHeight + "px";
     if (fromOpener) bar.querySelector("button").focus();
   }
 
