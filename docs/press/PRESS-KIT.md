@@ -161,8 +161,8 @@ All assets live in the repository under `docs/brand/assets/` and are cleared for
 | Favicon set | `favicon/` | Small placements |
 
 **Colour, for anyone laying out a page.** Parley indigo `#3A45B0` is the engine. Verify green
-`#0E8F63` is a proven verdict. Red-line red `#C42121` marks a deterministic block and is never
-decorative. Masked amber `#B87C15` is a hidden verdict. Typefaces are Inter for text and JetBrains
+`#0D825A` is a proven verdict. Red-line red `#C42121` marks a deterministic block and is never
+decorative. Masked amber `#996711` is a hidden verdict. Typefaces are Inter for text and JetBrains
 Mono for anything that represents a receipt, a hash or a signature.
 
 **Naming.** Write "Parley" in prose. The wordmark is lowercase. It is not "Parley Protocol",
@@ -185,9 +185,9 @@ max-min one for the verdicts in that record. It does not show that the verdicts 
 
 What signing does **not** do by default, and we would rather say so than be caught saying otherwise:
 an Ed25519 signature binds a key to an exact option and verdict pair, which stops a signed verdict
-being altered or moved to another option, but it does not prove *who* signed. In the 0.2.1 release a
+being altered or moved to another option, but it does not prove *who* signed. A
 coordinator could sign a fabricated verdict under its own key, or replay a genuine signed verdict
-into another parley that reuses the same option. On `main`, not yet in a release, there are two
+into another parley that reuses the same option. Since 0.2.2 there are two
 opt-in checks: a roster of keys each owner pinned, and a session id with a nonce per option. Without
 them the guarantee is tamper-evidence, not authenticity. The limits are listed in `SECURITY.md`.
 
