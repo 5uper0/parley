@@ -1,6 +1,6 @@
 # Five-minute path: run Parley once and tell us what broke
 
-Parley is an open-source Python library (Apache-2.0). It is early: version 0.2.1, no outside users yet. This page is the shortest way to run it and report back.
+Parley is an open-source Python library (Apache-2.0). It is early: version 0.2.2, no outside users yet. This page is the shortest way to run it and report back.
 
 ## Before you start
 

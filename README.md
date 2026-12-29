@@ -10,7 +10,7 @@ Parley is an open-source Python library. Each person's hard limits run as code: 
 pip install parley-consensus
 ```
 
-Early, version 0.2.1, no outside users yet. Scores and accept or reject answers still show some of each person's range. It picks from a given list of options and is not built for owners who try to cheat. [When a masked answer is not enough](docs/WHEN-NOT-TO-USE.md).
+Early, version 0.2.2, no outside users yet. Scores and accept or reject answers still show some of each person's range. It picks from a given list of options and is not built for owners who try to cheat. [When a masked answer is not enough](docs/WHEN-NOT-TO-USE.md).
 
 Privacy holds when each owner's agent runs as its own process. One process that holds every sheet sees them all.
 
@@ -300,19 +300,18 @@ The net layer is hardened against the obvious attacks (see `tests/test_redteam.p
   still passes. (`verify_non_betrayal` still only checks your *own* red lines.)
 
 Not yet (honest limits, do not rely on it against owners who try to cheat):
-- **Grant expiry is not judged after the fact** (two-party commitment records, on `main`, not in the
-  0.2.1 release). A record signed after its grant expired, even a grant dated 1970, still
+- **Grant expiry is not judged after the fact** (two-party commitment records, since 0.2.2). A record signed after its grant expired, even a grant dated 1970, still
   verifies: it holds no trusted time, and only an honest `Signer` refuses to sign under an expired
   grant. For live use, compare each grant's `expires` with your own clock.
 - **Authenticity pinning**, signatures verify against a self-asserted key unless the caller passes a
-  roster. On `main` (after 0.2.1, not on PyPI yet), `verify_transcript(roster={owner: pubkey_hex})`
+  roster. Since 0.2.2, `verify_transcript(roster={owner: pubkey_hex})`
   rejects a signed verdict whose key is not the one that owner pinned at join; the roster must come
   from the owners, never from the record. The 0.2.1 release has no roster check.
   Today only the coordinator's own side pins it: the client checks that a signature is present
   under the card's key; whether the signature is valid is checked by
   `verify_transcript(require_signed=True)`, which `examples/run_env.py` now runs and any other
   caller must run.
-- **Replay binding is opt-in and not in the 0.2.1 release.** On `main`, after `client.bind(session)`
+- **Replay binding is opt-in, since 0.2.2.** After `client.bind(session)`
   each question carries the session and a fresh nonce, a signed verdict covers both, and
   `verify_transcript(expected_session=...)` rejects a verdict from another run or a repeated nonce.
   Runs that do not call `bind`, and the 0.2.1 release, carry neither, so a signed verdict can be
