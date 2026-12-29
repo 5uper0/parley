@@ -90,7 +90,7 @@ const compareRows = [
 const quotes = [
   "Every agent framework assumes the agents are on the same side. Parley is what you need for the hour when they are not.",
   "A red line that a model can be argued out of is not a red line. It is a suggestion with good manners.",
-  "The coordinator should not need to be trusted. In Parley it never sees your sheet, and anyone can recompute its pick.",
+  "The coordinator should not need to be trusted. With each owner's agent in its own process, the coordinator never gets the sheet, and anyone holding the record can recompute the pick from its verdicts.",
   "The point is not that the decision is good. The point is that afterwards you can check it yourself, without showing anyone your cards.",
 ];
 
@@ -123,7 +123,7 @@ const faqs = [
   },
   {
     q: "What stops the coordinator from cheating?",
-    a: "It never receives the sheet: it sees a masked verdict and a score, not which limit was crossed. Verdicts still leak something, and enough of them can reveal a numeric limit. Separately, verify_outcome lets anyone replay the public record and confirm the announced decision is the max-min one for the verdicts in that record. It does not show that the verdicts are genuine. What signing does not do by default: an Ed25519 signature binds a key to an exact option and verdict pair, which stops a signed verdict being altered or moved to another option, but it does not show who signed. A coordinator holding any key could sign a fabricated verdict under its own key, or replay a genuine one into another parley that reuses the same option. Since 0.2.2 there are two opt-in checks for this: a roster of keys each owner pinned, and a session id with a nonce per option. Without them what you get is tamper-evidence, not authenticity. The limits are listed in SECURITY.md.",
+    a: "It never receives the sheet: it sees a masked verdict and a score, not which limit was crossed. Verdicts still leak something, and enough of them can reveal a numeric limit. Separately, verify_outcome lets anyone replay the public record and confirm the announced decision is the max-min one for the verdicts in that record. It does not show that the verdicts are genuine. What signing does not do by default: an Ed25519 signature binds a key to an exact option and verdict pair, so when a check requires signatures a signed verdict cannot be altered or moved to another option, but it does not show who signed. A coordinator holding any key could sign a fabricated verdict under its own key, or replay a genuine one into another parley that reuses the same option. Since 0.2.2 there are two opt-in checks for this: a roster of keys each owner pinned, and a session id with a nonce per option, which means something only together with the roster. Without them what you get is tamper-evidence, not authenticity. The limits are listed in SECURITY.md.",
   },
   {
     q: "What happens when there is no acceptable option?",
