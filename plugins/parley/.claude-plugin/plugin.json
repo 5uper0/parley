@@ -1,6 +1,6 @@
 {
   "name": "parley",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Parley MCP server: multi-party decisions where red lines are code predicates, verdicts are masked, the pick is max-min consensus, and the transcript is SHA-256 hashed.",
   "author": {
     "name": "Parley maintainers",

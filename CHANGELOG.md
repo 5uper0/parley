@@ -7,6 +7,8 @@ omitted.
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-29
+
 ### Added
 - `parley.net.commitment` (needs the `crypto` extra): offer and accept messages between the agents of
   two owners, each signed under a grant from the owner's key and chained by `prev_hash`.
@@ -220,6 +222,8 @@ First tagged release. Repo went public 2026-07-18.
 ### Fixed
 - Demo scenario tabs are keyboard-reachable with focus and key activation (#10).
 
-[Unreleased]: https://github.com/5uper0/parley/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/5uper0/parley/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/5uper0/parley/releases/tag/v0.2.2
+[0.2.1]: https://github.com/5uper0/parley/releases/tag/v0.2.1
 [0.2.0]: https://github.com/5uper0/parley/releases/tag/v0.2.0
 [0.1.0]: https://github.com/5uper0/parley/releases/tag/v0.1.0
